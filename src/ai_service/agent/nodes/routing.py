@@ -30,7 +30,7 @@ def make_router_node(classifier: ClassifierFn):
                 # Classification is best-effort; chitchat keeps the reply graceful.
                 intent = "chitchat"
 
-        updates: dict = {"intent": intent}
+        updates: dict = {"intent": intent, "tool_iterations": 0}  # reset the tool-loop guard per turn
         ref = extract_order_reference(message)
         if ref:  # don't clobber an earlier reference when the follow-up omits it
             updates["order_reference"] = ref
@@ -43,7 +43,7 @@ def route_after_router(state: AgentState) -> str:
     intent = state.get("intent") or "chitchat"
     return {
         "policy_qa": "retrieve_policy",
-        "order_status": "answer",  # P3 wires the tool-calling loop here
+        "order_status": "order_agent",
         "refund": "answer",  # P4 wires the refund workflow here
         "human": "answer",
         "chitchat": "answer",

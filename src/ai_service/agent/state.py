@@ -26,6 +26,7 @@ class AgentState(TypedDict, total=False):
     needs_human: bool
     sources_panel: list[dict[str, Any]]  # citations rendered by the UI
     guardrail_flags: list[str]
+    tool_iterations: int  # tool-loop guard; reset by the router each user turn
 
 
 def last_user_text(state: "AgentState") -> str:

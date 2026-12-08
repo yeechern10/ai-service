@@ -82,3 +82,8 @@ HUMAN_INTERIM_RESPONSE = (
     "follow-up record only (it is never sent to Olist or any real support desk). "
     "That feature is being wired up in this workspace right now."
 )
+
+TOOL_LOOP_LIMIT_RESPONSE = (
+    "I wasn't able to complete the lookup steps for that request — nothing was retrieved "
+    "or changed. Please try rephrasing, or I can open a demo human follow-up record."
+)
