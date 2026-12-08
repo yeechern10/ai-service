@@ -59,7 +59,10 @@ class SimulatedRefund(Base):
     """
 
     __tablename__ = "simulated_refunds"
-    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     thread_id: Mapped[str | None] = mapped_column(String(128))
     order_id: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -82,7 +85,10 @@ class HumanTicket(Base):
     """Demo human-follow-up record. is_demo is always true: nothing is sent anywhere."""
 
     __tablename__ = "human_tickets"
-    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     thread_id: Mapped[str | None] = mapped_column(String(128))
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
@@ -98,7 +104,10 @@ class HumanTicket(Base):
 
 class Feedback(Base):
     __tablename__ = "feedback"
-    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     thread_id: Mapped[str] = mapped_column(String(128), nullable=False)
     rating: Mapped[str] = mapped_column(String(8), nullable=False)
     comment: Mapped[str | None] = mapped_column(Text)
@@ -136,7 +145,10 @@ class KnowledgeChunk(Base):
     """One retrievable chunk of a knowledge document, with its embedding."""
 
     __tablename__ = "knowledge_chunks"
-    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     doc_id: Mapped[str] = mapped_column(
         String(32), ForeignKey("app.knowledge_documents.doc_id", ondelete="CASCADE"), nullable=False
     )
@@ -162,7 +174,10 @@ class IngestionRun(Base):
     """Processing audit for knowledge ingestion, incl. failures (PRD 6.2)."""
 
     __tablename__ = "ingestion_runs"
-    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     doc_id: Mapped[str | None] = mapped_column(String(32))
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="running")
     records_written: Mapped[int | None] = mapped_column(Integer)

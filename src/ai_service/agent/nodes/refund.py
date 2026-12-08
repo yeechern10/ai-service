@@ -35,6 +35,7 @@ from ai_service.agent.prompts import (
 )
 from ai_service.agent.state import AgentState, last_user_text
 from ai_service.config import Settings, get_settings
+from ai_service.ops.events import record_event
 from ai_service.services import orders as order_service
 from ai_service.services import refunds as refund_service
 from ai_service.services.eligibility import REASON_TO_CLAUSES, check_eligibility
@@ -292,7 +293,14 @@ def make_refund_execute_node(executor=None):
         except Exception:
             return _stage(refund, "execute_error")
         refund["result"] = result
-        return _stage(refund, "executed" if result["status"] == "executed" else "already_processed")
+        stage = "executed" if result["status"] == "executed" else "already_processed"
+        record_event(
+            "simulated_refund",
+            thread_id=(config or {}).get("configurable", {}).get("thread_id"),
+            node="refund_execute",
+            meta={"status": result["status"], "order_id": state.get("order_id")},
+        )
+        return _stage(refund, stage)
 
     return refund_execute
 

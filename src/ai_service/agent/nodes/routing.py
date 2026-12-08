@@ -1,7 +1,12 @@
 """Entry nodes: input guardrail screening and intent routing."""
 
 from ai_service.agent.guardrails import screen_input
-from ai_service.agent.router import ClassifierFn, extract_order_reference, heuristic_route
+from ai_service.agent.router import (
+    ClassifierFn,
+    build_classifier_context,
+    extract_order_reference,
+    heuristic_route,
+)
 from ai_service.agent.state import AgentState, last_user_text
 
 
@@ -25,7 +30,7 @@ def make_router_node(classifier: ClassifierFn):
         intent = heuristic_route(message)
         if intent is None:
             try:
-                intent = classifier(message)
+                intent = classifier(build_classifier_context(list(state.get("messages", []))))
             except Exception:
                 # Classification is best-effort; chitchat keeps the reply graceful.
                 intent = "chitchat"
@@ -45,6 +50,6 @@ def route_after_router(state: AgentState) -> str:
         "policy_qa": "retrieve_policy",
         "order_status": "order_agent",
         "refund": "refund_collect",
-        "human": "answer",
+        "human": "human_handoff",
         "chitchat": "answer",
     }.get(intent, "answer")

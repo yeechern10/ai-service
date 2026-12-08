@@ -36,8 +36,10 @@ ROUTER_SYSTEM = """Classify the customer's latest message into exactly one inten
 - order_status: asks where an order/package is, shipping or delivery status/times
 - policy_qa: asks about return/refund/shipping POLICIES, eligibility rules, processes
 - refund: wants to START a return or refund for a specific purchase
-- human: explicitly asks for a human/agent/person
+- human: explicitly asks for a human/agent/person, OR accepts an offer of human follow-up
+  (e.g. answers "yes" right after the assistant offered to open a human follow-up record)
 - chitchat: greetings, thanks, or anything else
+Classify the LAST [human] message; earlier turns are context only.
 """
 
 POLICY_ANSWER_INSTRUCTIONS = f"""Answer the customer's question using ONLY the policy excerpts below.
@@ -77,10 +79,15 @@ LLM_FAILURE_RESPONSE = (
     "Please try again in a moment; if it keeps failing I can open a demo human follow-up record."
 )
 
-HUMAN_INTERIM_RESPONSE = (
-    "You'd like a human to follow up. In this demo build, human-handoff creates a local "
-    "follow-up record only (it is never sent to Olist or any real support desk). "
-    "That feature is being wired up in this workspace right now."
+HUMAN_TICKET_CREATED = (
+    "I've created a follow-up record for human review: `{ticket_id}`. "
+    "For transparency in this demo: the record is stored locally only — it is NOT sent to "
+    "Olist or any real support desk, and nobody will actually contact you."
+)
+
+HUMAN_TICKET_FAILED = (
+    "I tried to create a demo follow-up record but saving it failed — nothing was stored. "
+    "Please try again in a moment."
 )
 
 TOOL_LOOP_LIMIT_RESPONSE = (

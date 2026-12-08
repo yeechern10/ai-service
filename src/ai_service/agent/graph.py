@@ -11,7 +11,7 @@ Topology:
     guardrail_input ──flagged──> answer
         └─clean─> router ──policy_qa────> retrieve_policy ───────────> answer ──> END
                     ├────order_status──> order_agent ⇄ order_tools ────────────> END
-                    ├────human─────────> answer
+                    ├────human─────────> human_handoff ────────────────────────> END
                     ├────chitchat──────> answer
                     └────refund────────> refund_collect ──ask──> refund_respond
                                               └─> refund_order_lookup ──> refund_policy_retrieve
@@ -26,6 +26,7 @@ from langgraph.prebuilt import ToolNode
 
 from ai_service.agent.nodes.agent import make_order_agent_node, route_after_order_agent
 from ai_service.agent.nodes.answer import make_answer_node
+from ai_service.agent.nodes.human import make_human_node
 from ai_service.agent.nodes.policy import make_retrieve_policy_node
 from ai_service.agent.nodes.refund import (
     make_refund_collect_node,
@@ -66,6 +67,7 @@ def build_graph(
     refund_order_lookup=None,
     refund_executor=None,
     refund_dataset_now=None,
+    human_ticket_fn=None,
 ):
     tools = order_tools or DEFAULT_ORDER_TOOLS
     builder = StateGraph(AgentState)
@@ -75,6 +77,7 @@ def build_graph(
     builder.add_node("order_agent", make_order_agent_node(llm, tools))
     builder.add_node("order_tools", ToolNode(tools))
     builder.add_node("answer", make_answer_node(llm))
+    builder.add_node("human_handoff", make_human_node(human_ticket_fn))
 
     # refund workflow
     builder.add_node("refund_collect", make_refund_collect_node(reason_classifier, llm=llm))
@@ -92,6 +95,7 @@ def build_graph(
     builder.add_conditional_edges("order_agent", route_after_order_agent)
     builder.add_edge("order_tools", "order_agent")
     builder.add_edge("answer", END)
+    builder.add_edge("human_handoff", END)
 
     builder.add_conditional_edges("refund_collect", route_after_collect)
     builder.add_conditional_edges("refund_order_lookup", route_after_refund_lookup)

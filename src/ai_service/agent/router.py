@@ -57,10 +57,16 @@ def heuristic_route(message: str) -> Intent | None:
 def make_llm_classifier(llm) -> ClassifierFn:
     structured = llm.with_structured_output(RouterOutput)
 
-    def classify(message: str) -> Intent:
+    def classify(context: str) -> Intent:
         result = structured.invoke(
-            [("system", ROUTER_SYSTEM), ("human", message)]  # system mentions JSON (DeepSeek quirk)
+            [("system", ROUTER_SYSTEM), ("human", context)]  # system mentions JSON (DeepSeek quirk)
         )
         return result.intent
 
     return classify
+
+
+def build_classifier_context(messages: list, limit: int = 4) -> str:
+    """Format the last few turns so short replies ('yes please') classify in context."""
+    recent = messages[-limit:]
+    return "\n".join(f"[{m.type}] {str(m.content)[:200]}" for m in recent)

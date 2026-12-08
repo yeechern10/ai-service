@@ -6,13 +6,17 @@ refund confirmation is a LangGraph interrupt: submit() surfaces its payload,
 and the confirm/cancel buttons resume with Command(resume={"confirmed": ...}).
 """
 
+import time
 import uuid
 
 import gradio as gr
+import pandas as pd
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
 from ai_service.logging import get_logger
+from ai_service.ops import events as ops_events
+from ai_service.services import feedback as feedback_service
 
 log = get_logger("ui")
 
@@ -51,6 +55,8 @@ def make_submit_handler(graph):
         if not message:
             return history, "", "", gr.Row(visible=pending), pending
         history = [*history, {"role": "user", "content": message}]
+        started = time.perf_counter()
+        error_type = None
         try:
             result = graph.invoke(
                 {"messages": [HumanMessage(content=message)]},
@@ -65,12 +71,19 @@ def make_submit_handler(graph):
                 pending = False
             sources = render_sources(result.get("sources_panel") or [])
         except Exception:
+            error_type = "unhandled_turn_error"
             log.exception("turn_failed", thread_id=thread_id)
             reply = (
                 "Something went wrong while processing your message — nothing was changed. "
                 "Please try again."
             )
             sources = ""
+        ops_events.record_event(
+            "turn",
+            thread_id=thread_id,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            error_type=error_type,
+        )
         history = [*history, {"role": "assistant", "content": reply}]
         return history, "", sources, gr.Row(visible=pending), pending
 
@@ -96,3 +109,37 @@ def make_resume_handler(graph, *, confirmed: bool):
         return history, sources, gr.Row(visible=False), False
 
     return resume
+
+
+def make_feedback_handler(rating: str):
+    def submit_feedback(thread_id: str):
+        try:
+            feedback_service.record_feedback(thread_id=thread_id, rating=rating)
+            ops_events.record_event("feedback", thread_id=thread_id, meta={"rating": rating})
+            return "Thanks for the feedback!"
+        except Exception:
+            log.exception("feedback_failed", thread_id=thread_id)
+            return "Couldn't save feedback just now — no worries."
+
+    return submit_feedback
+
+
+def _to_dataframe(rows: list[dict]) -> pd.DataFrame:
+    """Rows contain datetime/UUID/Decimal values; stringify for the Gradio grid."""
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows).map(lambda v: "" if v is None else str(v))
+
+
+def make_ops_handler(settings, engine):
+    def load_ops(token: str):
+        if (token or "").strip() != settings.ops_token.get_secret_value():
+            return "Invalid ops token.", pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+        return (
+            "Ops view (demo token gate — not real auth)",
+            _to_dataframe(ops_events.fetch_recent_events(engine)),
+            _to_dataframe(ops_events.fetch_open_tickets(engine)),
+            _to_dataframe(ops_events.fetch_feedback_summary(engine)),
+        )
+
+    return load_ops

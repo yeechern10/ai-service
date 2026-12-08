@@ -9,11 +9,13 @@ All tools are read-only, so DeepSeek's always-on parallel tool calls are safe.
 """
 
 import json
+import time
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 
 from ai_service.agent.prompts import BASE_SYSTEM, LLM_FAILURE_RESPONSE, TOOL_LOOP_LIMIT_RESPONSE
 from ai_service.agent.state import AgentState
+from ai_service.ops.events import record_event
 
 MAX_TOOL_ITERATIONS = 4
 
@@ -36,9 +38,11 @@ ORDER_SYSTEM = """You handle order and tracking questions for the demo store.
 
 
 def make_order_agent_node(llm, tools: list):
-    def order_agent(state: AgentState) -> dict:
+    def order_agent(state: AgentState, config=None) -> dict:
+        thread_id = (config or {}).get("configurable", {}).get("thread_id")
         iterations = state.get("tool_iterations", 0)
         if iterations >= MAX_TOOL_ITERATIONS:
+            record_event("tool_loop_limit", thread_id=thread_id, node="order_agent")
             return {
                 "messages": [AIMessage(content=TOOL_LOOP_LIMIT_RESPONSE)],
                 "error": {
@@ -53,8 +57,14 @@ def make_order_agent_node(llm, tools: list):
 
         try:
             model = llm.bind_tools(tools)
+            started = time.perf_counter()
             response = model.invoke(messages)
+            record_event(
+                "llm_tool_loop", thread_id=thread_id, node="order_agent",
+                llm_ms=int((time.perf_counter() - started) * 1000),
+            )
         except Exception:
+            record_event("llm_error", thread_id=thread_id, node="order_agent", error_type="llm_failure")
             return {
                 "messages": [AIMessage(content=LLM_FAILURE_RESPONSE)],
                 "error": {"kind": "llm_failure", "detail_safe": "order agent LLM invoke failed"},

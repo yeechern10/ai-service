@@ -1,4 +1,4 @@
-"""Gradio demo app: chat + sources panel + honesty banners.
+"""Gradio demo app: chat + sources panel + refund confirmation + feedback + ops tab.
 
 Run:  uv run python -m ai_service.ui.app
 """
@@ -12,8 +12,15 @@ from ai_service.agent.graph import build_graph
 from ai_service.agent.llm import make_llm
 from ai_service.agent.router import make_llm_classifier
 from ai_service.config import get_settings
+from ai_service.db.engine import get_app_engine
 from ai_service.logging import configure_logging
-from ai_service.ui.handlers import make_resume_handler, make_submit_handler, new_thread_id
+from ai_service.ui.handlers import (
+    make_feedback_handler,
+    make_ops_handler,
+    make_resume_handler,
+    make_submit_handler,
+    new_thread_id,
+)
 
 HEADER_MD = """
 # Olist Demo Store — AI Customer Service
@@ -41,29 +48,47 @@ def build_runtime_graph():
 
 
 def create_app(graph=None) -> gr.Blocks:
+    settings = get_settings()
     graph = graph or build_runtime_graph()
     submit = make_submit_handler(graph)
 
     with gr.Blocks(title="Olist Demo Store — AI Customer Service") as demo:
         gr.Markdown(HEADER_MD)
-        with gr.Row():
-            with gr.Column(scale=3):
-                chatbot = gr.Chatbot(type="messages", height=520, label="Chat")
-                message = gr.Textbox(
-                    label="Your message",
-                    placeholder="e.g. Can I return an item that arrived damaged?",
-                )
-                # Refund confirmation: shown only while the graph sits at the interrupt.
-                confirm_row = gr.Row(visible=False)
-                with confirm_row:
-                    confirm_btn = gr.Button("✅ Confirm simulated refund", variant="primary")
-                    cancel_btn = gr.Button("❌ Cancel")
+        with gr.Tabs():
+            with gr.Tab("Chat"):  # noqa: SIM117 - Gradio layout uses context nesting
                 with gr.Row():
-                    send = gr.Button("Send", variant="primary")
-                    new_chat = gr.Button("New conversation")
-            with gr.Column(scale=2):
-                gr.Markdown("### Sources")
-                sources = gr.Markdown("")
+                    with gr.Column(scale=3):
+                        chatbot = gr.Chatbot(type="messages", height=520, label="Chat")
+                        message = gr.Textbox(
+                            label="Your message",
+                            placeholder="e.g. Can I return an item that arrived damaged?",
+                        )
+                        # Shown only while the graph sits at the refund interrupt.
+                        confirm_row = gr.Row(visible=False)
+                        with confirm_row:
+                            confirm_btn = gr.Button("Confirm simulated refund", variant="primary")
+                            cancel_btn = gr.Button("Cancel", variant="stop")
+                        with gr.Row():
+                            send = gr.Button("Send", variant="primary")
+                            new_chat = gr.Button("New conversation")
+                        with gr.Row():
+                            thumbs_up = gr.Button("👍 Helpful", size="sm")
+                            thumbs_down = gr.Button("👎 Not helpful", size="sm")
+                            feedback_ack = gr.Markdown("")
+                    with gr.Column(scale=2):
+                        gr.Markdown("### Sources")
+                        sources = gr.Markdown("")
+            with gr.Tab("Ops"):
+                gr.Markdown(
+                    "Demo ops view: recent events, open human tickets, feedback. "
+                    "Gated by a single env-configured token (not real auth)."
+                )
+                ops_token = gr.Textbox(label="Ops token", type="password")
+                ops_load = gr.Button("Load ops view")
+                ops_status = gr.Markdown("")
+                ops_events_df = gr.Dataframe(label="Recent events")
+                ops_tickets_df = gr.Dataframe(label="Human follow-up tickets (demo)")
+                ops_feedback_df = gr.Dataframe(label="Feedback summary")
 
         thread_id = gr.State(new_thread_id())
         pending = gr.State(False)
@@ -78,9 +103,18 @@ def create_app(graph=None) -> gr.Blocks:
         confirm_btn.click(make_resume_handler(graph, confirmed=True), resume_inputs, resume_outputs)
         cancel_btn.click(make_resume_handler(graph, confirmed=False), resume_inputs, resume_outputs)
 
+        thumbs_up.click(make_feedback_handler("up"), inputs=[thread_id], outputs=[feedback_ack])
+        thumbs_down.click(make_feedback_handler("down"), inputs=[thread_id], outputs=[feedback_ack])
+
         new_chat.click(
-            lambda: ([], "", new_thread_id(), False, gr.Row(visible=False)),
-            outputs=[chatbot, sources, thread_id, pending, confirm_row],
+            lambda: ([], "", new_thread_id(), False, gr.Row(visible=False), ""),
+            outputs=[chatbot, sources, thread_id, pending, confirm_row, feedback_ack],
+        )
+
+        ops_load.click(
+            make_ops_handler(settings, get_app_engine()),
+            inputs=[ops_token],
+            outputs=[ops_status, ops_events_df, ops_tickets_df, ops_feedback_df],
         )
     return demo
 
