@@ -58,6 +58,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
 "scripts/**" = ["S101"]
+# SQLAlchemy models set __table_args__ as a plain class attribute (SQLAlchemy's
+# declared-attr pattern); RUF012's ClassVar fix conflicts with SQLAlchemy typing.
+"src/ai_service/db/models.py" = ["RUF012"]
+"src/ai_service/db/olist.py" = ["RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
