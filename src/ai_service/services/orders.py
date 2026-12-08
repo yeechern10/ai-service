@@ -54,6 +54,20 @@ ITEMS_SQL = text("""
 
 ALIAS_SQL = text("SELECT order_id FROM app.demo_order_aliases WHERE alias = :alias")
 
+DATASET_NOW_SQL = text("SELECT MAX(order_delivered_customer_date) FROM olist.orders")
+
+
+def dataset_now(engine: Engine | None = None) -> datetime:
+    """The dataset's own clock: the latest recorded customer delivery.
+
+    Olist data is historical (2016-2018), so demo rules that need "now" anchor
+    to this value instead of the wall clock — stated openly in user-facing text.
+    """
+    eng = engine or get_app_engine()
+    with eng.connect() as conn:
+        value = conn.execute(DATASET_NOW_SQL).scalar_one()
+    return value
+
 
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat(sep=" ", timespec="minutes") if value else None

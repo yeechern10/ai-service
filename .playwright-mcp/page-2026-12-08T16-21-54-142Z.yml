@@ -1,0 +1,78 @@
+- main [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e7]:
+      - generic [ref=e11]:
+        - heading "Olist Demo Store — AI Customer Service" [level=1] [ref=e12]
+        - paragraph [ref=e13]:
+          - strong [ref=e14]: "Demo notices:"
+          - text: order data is
+          - emphasis [ref=e15]: Olist historical sample data (2016-2018)
+          - text: ", not a live store · policy answers reference"
+          - emphasis [ref=e16]: Shopee Malaysia's Refunds and Return Policy (SRC-001)
+          - text: for demonstration only — not Olist seller policy · refunds are
+          - emphasis [ref=e17]: simulated
+          - text: ; nothing real is charged or refunded.
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - generic [ref=e21]:
+            - generic: Chat
+            - button "Clear" [ref=e50] [cursor=pointer]
+            - log "chatbot conversation" [ref=e22]:
+              - generic [ref=e58]:
+                - 'generic "user''s message: I want a refund for ORD-2048 — the item arrived damaged and scratched" [ref=e63]':
+                  - paragraph [ref=e66]: I want a refund for ORD-2048 — the item arrived damaged and scratched
+                - 'generic "bot''s message: **Please confirm the simulated refund** - Order: ORD-2048 (status: delivered, delivered: 2018-10-17 13:22) - Simulated refund amount: R$ 44.63 (from historical payment records) - Reason: item defective or damaged - Eligibility: ELIGIBLE under the demo rules - Reason ''item defective or damaged'' matches clause 2.1(b)/2.1(g)/2.1(h), the order was delivered 0 day(s) before the dataset''s latest record (2018-10-17), inside the 15-day demo return window. Return conditions in clause 6 apply; seller-error cases shift shipping fees to the seller [SRC-001 §7(a)]. - Policy basis: [SRC-001 §2.1(b)], [SRC-001 §2.1(g)], [SRC-001 §2.1(h)], [SRC-001 §6.2], [SRC-001 §7(a)] **This is a SIMULATED refund — no real payment will occur, and the Olist sample data is historical (2016-2018).** Click Confirm to record the simulation, or Cancel to stop." [ref=e71]':
+                  - generic [ref=e73]:
+                    - paragraph [ref=e74]:
+                      - strong [ref=e75]: Please confirm the simulated refund
+                    - list [ref=e76]:
+                      - listitem [ref=e77]: "Order: ORD-2048 (status: delivered, delivered: 2018-10-17 13:22)"
+                      - listitem [ref=e78]: "Simulated refund amount: R$ 44.63 (from historical payment records)"
+                      - listitem [ref=e79]: "Reason: item defective or damaged"
+                      - listitem [ref=e80]:
+                        - text: "Eligibility: ELIGIBLE under the demo rules"
+                        - list [ref=e81]:
+                          - listitem [ref=e82]: Reason 'item defective or damaged' matches clause 2.1(b)/2.1(g)/2.1(h), the order was delivered 0 day(s) before the dataset's latest record (2018-10-17), inside the 15-day demo return window. Return conditions in clause 6 apply; seller-error cases shift shipping fees to the seller [SRC-001 §7(a)].
+                      - listitem [ref=e83]: "Policy basis: [SRC-001 §2.1(b)], [SRC-001 §2.1(g)], [SRC-001 §2.1(h)], [SRC-001 §6.2], [SRC-001 §7(a)]"
+                    - paragraph [ref=e84]:
+                      - strong [ref=e85]: This is a SIMULATED refund — no real payment will occur, and the Olist sampledata is historical (2016-2018).
+                      - text: Click Confirm to record the simulation, or Cancel to stop.
+          - generic [ref=e26]:
+            - generic [ref=e27]: Your message
+            - textbox "Your message" [active] [ref=e29]:
+              - /placeholder: e.g. Can I return an item that arrived damaged?
+          - generic [ref=e86]:
+            - button "✅ Confirm simulated refund" [ref=e87] [cursor=pointer]
+            - button "❌ Cancel" [ref=e88] [cursor=pointer]
+          - generic [ref=e30]:
+            - button "Send" [ref=e31] [cursor=pointer]
+            - button "New conversation" [ref=e32] [cursor=pointer]
+        - generic [ref=e33]:
+          - heading "Sources" [level=3] [ref=e38]
+          - list [ref=e93]:
+            - listitem [ref=e94]:
+              - strong [ref=e95]: "[SRC-001 §2.1]"
+              - text: — Application for the Return of an ItemShopee Malaysia Refunds and Return Policy (Shopee Malaysia)
+            - listitem [ref=e96]:
+              - strong [ref=e97]: "[SRC-001 §6.1]"
+              - text: — Condition of Returning ItemShopee Malaysia Refunds and Return Policy (Shopee Malaysia)
+            - listitem [ref=e98]:
+              - strong [ref=e99]: "[SRC-001 §7]"
+              - text: — Liability for Forward Shipping Fee and Return Shipping FeeShopee Malaysia Refunds and Return Policy (Shopee Malaysia)
+            - listitem [ref=e100]:
+              - strong [ref=e101]: "[SRC-001 §3.6]"
+              - text: — Rights of Non-Mall SellersShopee Malaysia Refunds and Return Policy (Shopee Malaysia)
+    - generic [ref=e39]:
+      - button [ref=e40] [cursor=pointer]:
+        - text: Use via API
+        - img "logo" [ref=e41]
+      - generic [ref=e42]: ·
+      - link [ref=e43] [cursor=pointer]:
+        - /url: https://gradio.app
+        - text: Built with Gradio
+        - img "logo" [ref=e44]
+      - generic [ref=e45]: ·
+      - button [ref=e46] [cursor=pointer]:
+        - text: Settings
+        - img "Settings" [ref=e47]
+      - iframe [aria-hidden] [ref=e48]

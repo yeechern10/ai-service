@@ -87,3 +87,83 @@ TOOL_LOOP_LIMIT_RESPONSE = (
     "I wasn't able to complete the lookup steps for that request — nothing was retrieved "
     "or changed. Please try rephrasing, or I can open a demo human follow-up record."
 )
+
+# --- Refund workflow: all user-facing text is templated (money-adjacent
+# communication must be exact; the LLM never writes these). ---
+
+REFUND_ASK_ORDER = (
+    "I can help with a refund request. First, which order is it about? "
+    "Please share the order reference (e.g. ORD-1024 for the demo order, or the full order id)."
+)
+
+REFUND_ASK_REASON = (
+    "Got it. What's the reason for the refund? For example: the item never arrived, "
+    "it arrived damaged or defective, it's the wrong item, it's incomplete, or it's "
+    "unused and still sealed."
+)
+
+REFUND_ASK_CONDITION = (
+    "One more check: is the item unused, in its original unopened packaging with seals "
+    "and tags intact? (yes/no) — this matters for original/sealed-condition returns "
+    "[SRC-001 §6.1]. You can also say 'cancel' to stop this request."
+)
+
+REFUND_CANCELLED = "Understood — the refund request is cancelled. Nothing was processed."
+
+REFUND_ORDER_NOT_FOUND = (
+    "I couldn't find an order with that reference, so I can't start a refund request for it. "
+    "Please double-check the reference. (Demo orders like ORD-1024 work.)"
+)
+
+REFUND_LOOKUP_ERROR = (
+    "I couldn't reach the order system just now, so I can't safely evaluate a refund. "
+    "Nothing was changed — please try again in a moment."
+)
+
+REFUND_NO_POLICY_BASIS = (
+    "I couldn't find a reliable policy basis for this refund request in the reference "
+    "policy [SRC-001], so I can't evaluate it automatically. I can open a demo human "
+    "follow-up record instead (a local demo record, not sent to any real support desk)."
+)
+
+REFUND_REASON_UNCLEAR = (
+    "I couldn't map that to a refund reason I can evaluate automatically "
+    "(the reference policy lists specific grounds in clause 2.1). Rather than guess, "
+    "I can open a demo human follow-up record — a local demo record only."
+)
+
+REFUND_EXECUTE_ERROR = (
+    "Something went wrong while recording the simulated refund — nothing was recorded. "
+    "Please try again, or I can open a demo human follow-up record."
+)
+
+REFUND_POLICY_NOTE = (
+    "Policy basis shown is Shopee Malaysia's Refunds and Return Policy [SRC-001], used "
+    "for demonstration only — not Olist seller policy. Refund decisions here are "
+    "SIMULATED — no real payment or refund occurs."
+)
+
+
+def render_confirmation_summary(*, order_reference, order_facts, refund, eligibility) -> str:
+    """The pre-interrupt confirmation card. Templated and exact — never LLM text."""
+    items = order_facts.get("item_count", 0)
+    multi = ""
+    if items and items > 1:
+        multi = f"\n- Items: {items} (this demo simulates a full-order refund)"
+    amount = refund.get("amount")
+    amount_line = ""
+    if amount:
+        amount_line = f"\n- Simulated refund amount: R$ {amount:.2f} (from historical payment records)"
+    lines = "\n".join(f"  - {r}" for r in eligibility["reasons"])
+    refs = ", ".join(f"[SRC-001 §{c}]" for c in eligibility["policy_refs"])
+    return f"""**Please confirm the simulated refund**
+
+- Order: {order_reference} (status: {order_facts.get('order_status')}, \
+delivered: {order_facts.get('delivered_at')}){multi}{amount_line}
+- Reason: {eligibility['reason_label']}
+- Eligibility: ELIGIBLE under the demo rules
+{lines}
+- Policy basis: {refs}
+
+**This is a SIMULATED refund — no real payment will occur, and the Olist sample
+data is historical (2016-2018).** Click Confirm to record the simulation, or Cancel to stop."""

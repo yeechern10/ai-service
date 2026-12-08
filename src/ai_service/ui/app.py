@@ -13,7 +13,7 @@ from ai_service.agent.llm import make_llm
 from ai_service.agent.router import make_llm_classifier
 from ai_service.config import get_settings
 from ai_service.logging import configure_logging
-from ai_service.ui.handlers import make_submit_handler, new_thread_id
+from ai_service.ui.handlers import make_resume_handler, make_submit_handler, new_thread_id
 
 HEADER_MD = """
 # Olist Demo Store — AI Customer Service
@@ -53,6 +53,11 @@ def create_app(graph=None) -> gr.Blocks:
                     label="Your message",
                     placeholder="e.g. Can I return an item that arrived damaged?",
                 )
+                # Refund confirmation: shown only while the graph sits at the interrupt.
+                confirm_row = gr.Row(visible=False)
+                with confirm_row:
+                    confirm_btn = gr.Button("✅ Confirm simulated refund", variant="primary")
+                    cancel_btn = gr.Button("❌ Cancel")
                 with gr.Row():
                     send = gr.Button("Send", variant="primary")
                     new_chat = gr.Button("New conversation")
@@ -61,11 +66,22 @@ def create_app(graph=None) -> gr.Blocks:
                 sources = gr.Markdown("")
 
         thread_id = gr.State(new_thread_id())
-        inputs = [message, chatbot, thread_id]
-        outputs = [chatbot, message, sources]
-        message.submit(submit, inputs, outputs)
-        send.click(submit, inputs, outputs)
-        new_chat.click(lambda: ([], "", new_thread_id()), outputs=[chatbot, sources, thread_id])
+        pending = gr.State(False)
+
+        submit_inputs = [message, chatbot, thread_id, pending]
+        submit_outputs = [chatbot, message, sources, confirm_row, pending]
+        message.submit(submit, submit_inputs, submit_outputs)
+        send.click(submit, submit_inputs, submit_outputs)
+
+        resume_inputs = [chatbot, thread_id, pending]
+        resume_outputs = [chatbot, sources, confirm_row, pending]
+        confirm_btn.click(make_resume_handler(graph, confirmed=True), resume_inputs, resume_outputs)
+        cancel_btn.click(make_resume_handler(graph, confirmed=False), resume_inputs, resume_outputs)
+
+        new_chat.click(
+            lambda: ([], "", new_thread_id(), False, gr.Row(visible=False)),
+            outputs=[chatbot, sources, thread_id, pending, confirm_row],
+        )
     return demo
 
 

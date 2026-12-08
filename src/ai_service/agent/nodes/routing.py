@@ -44,7 +44,7 @@ def route_after_router(state: AgentState) -> str:
     return {
         "policy_qa": "retrieve_policy",
         "order_status": "order_agent",
-        "refund": "answer",  # P4 wires the refund workflow here
+        "refund": "refund_collect",
         "human": "answer",
         "chitchat": "answer",
     }.get(intent, "answer")
