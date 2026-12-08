@@ -1,0 +1,68 @@
+[project]
+name = "ai-service"
+version = "0.1.0"
+description = "AI customer service agent: LangGraph + RAG + tool calling over the Olist e-commerce dataset"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "gradio>=5.49,<6",
+    "langgraph>=1.2",
+    "langgraph-checkpoint-postgres>=3.2",
+    "langchain-deepseek>=1.2",
+    "langchain-core>=1.0",
+    "psycopg[binary,pool]>=3.3",
+    "pgvector>=0.5",
+    "sqlalchemy>=2.1",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "structlog>=25",
+    "tenacity>=9",
+    "httpx>=0.28",
+    "pandas>=2.2",
+    "sentence-transformers>=5",
+    "torch>=2.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-mock>=3.14",
+    "ruff>=0.14",
+    "pre-commit>=4",
+]
+
+# CPU-only torch keeps the local embedding model lightweight on Windows
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_service"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 110
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+"scripts/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = [
+    "integration: requires the dockerized Postgres",
+    "slow: end-to-end, may call real APIs (opt-in)",
+]

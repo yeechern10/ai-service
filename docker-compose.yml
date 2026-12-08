@@ -1,0 +1,22 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: ai-service-db
+    shm_size: 1g # required so parallel HNSW index builds don't fail
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # local dev only — never reuse in production
+      POSTGRES_DB: ai_service
+    ports:
+      - "5433:5432" # 5432 is taken by another local project (tellme-postgres)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_service"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:

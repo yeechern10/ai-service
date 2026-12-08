@@ -1,0 +1,20 @@
+# Secrets — never commit
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Dataset CSVs are large and fetched separately (see docs/data/olist-brazilian-ecommerce.md)
+data/olist-brazilian-ecommerce/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
