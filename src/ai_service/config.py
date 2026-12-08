@@ -42,9 +42,12 @@ class Settings(BaseSettings):
     # SRC-001 policy document (see docs/README.md source register)
     policy_doc_path: str = "data/policies/shopee-my-returns-refunds-policy-05112026.txt"
 
-    def _dsn(self, user: str, password: SecretStr) -> str:
+    def _dsn(self, user: str, password: SecretStr, *, search_path: str | None = None) -> str:
         pw = quote_plus(password.get_secret_value())
-        return f"postgresql://{user}:{pw}@{self.pg_host}:{self.pg_port}/{self.pg_db}"
+        dsn = f"postgresql://{user}:{pw}@{self.pg_host}:{self.pg_port}/{self.pg_db}"
+        if search_path:
+            dsn += f"?options=-c%20search_path%3D{search_path}"
+        return dsn
 
     @property
     def owner_dsn(self) -> str:
@@ -63,6 +66,16 @@ class Settings(BaseSettings):
     @property
     def app_sqlalchemy_url(self) -> str:
         return self.app_dsn.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    @property
+    def owner_dsn_app(self) -> str:
+        """Owner DSN with search_path=app — used once for checkpointer table setup."""
+        return self._dsn(self.pg_owner_user, self.pg_owner_password, search_path="app")
+
+    @property
+    def app_dsn_app(self) -> str:
+        """App-role DSN with search_path=app — the runtime checkpointer connection."""
+        return self._dsn(self.pg_app_user, self.pg_app_password, search_path="app")
 
 
 @lru_cache
