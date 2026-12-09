@@ -52,6 +52,38 @@ def test_extract_order_reference(message, expected):
     assert extract_order_reference(message) == expected
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Who decides whether my refund request is approved?",
+        "Do I need to send back items I bought through Instant Mart for a refund?",
+        "I'm taking the seller to court, does that affect my refund case?",
+        "What happens if the refund can't go back to my original card?",
+        "How long does a refund take?",
+    ],
+)
+def test_refund_policy_questions_are_left_to_the_classifier(question):
+    # A refund keyword alone must not short-circuit to the refund workflow.
+    assert heuristic_route(question) is None
+
+
+@pytest.mark.parametrize(
+    "request_message",
+    [
+        "I want a refund",
+        "I want a refund, the product never arrived",
+        "I want a refund for ORD-2048, the item arrived damaged",
+        "refund ORD-1024 please, it arrived broken",
+        "refund ORD-9999, item broken",
+        "I'd like my money back",
+        "please refund my order",
+        "I need to return my order, it's broken",
+    ],
+)
+def test_explicit_refund_requests_still_short_circuit(request_message):
+    assert heuristic_route(request_message) == "refund"
+
+
 def test_order_ref_without_status_words_is_not_order_status():
     # "ORD-1024" alone must not trigger order_status heuristics
     assert heuristic_route("ORD-1024") is None

@@ -14,6 +14,7 @@ from ai_service.agent.router import make_llm_classifier
 from ai_service.config import get_settings
 from ai_service.db.engine import get_app_engine
 from ai_service.logging import configure_logging
+from ai_service.ops.tracing import flush_langfuse, langfuse_callbacks
 from ai_service.ui.handlers import (
     make_feedback_handler,
     make_ops_handler,
@@ -53,7 +54,10 @@ def create_app(graph=None) -> gr.Blocks:
     # Fixed demo identity from server settings — bound into the handlers by closure,
     # so the browser can't change it (not authentication; see the header note).
     customer_id = settings.demo_customer_alias
-    submit = make_submit_handler(graph, customer_id=customer_id)
+    callbacks = langfuse_callbacks(settings)  # [] when Langfuse is not configured
+    if callbacks:
+        atexit.register(flush_langfuse)
+    submit = make_submit_handler(graph, callbacks, customer_id=customer_id)
 
     with gr.Blocks(title="Olist Demo Store — AI Customer Service") as demo:
         gr.Markdown(HEADER_MD)
@@ -110,14 +114,10 @@ def create_app(graph=None) -> gr.Blocks:
 
         resume_inputs = [chatbot, thread_id, pending]
         resume_outputs = [chatbot, sources, confirm_row, pending]
-        confirm_btn.click(
-            make_resume_handler(graph, confirmed=True, customer_id=customer_id),
-            resume_inputs, resume_outputs,
-        )
-        cancel_btn.click(
-            make_resume_handler(graph, confirmed=False, customer_id=customer_id),
-            resume_inputs, resume_outputs,
-        )
+        confirm = make_resume_handler(graph, confirmed=True, callbacks=callbacks, customer_id=customer_id)
+        cancel = make_resume_handler(graph, confirmed=False, callbacks=callbacks, customer_id=customer_id)
+        confirm_btn.click(confirm, resume_inputs, resume_outputs)
+        cancel_btn.click(cancel, resume_inputs, resume_outputs)
 
         thumbs_up.click(make_feedback_handler("up"), inputs=[thread_id], outputs=[feedback_ack])
         thumbs_down.click(make_feedback_handler("down"), inputs=[thread_id], outputs=[feedback_ack])

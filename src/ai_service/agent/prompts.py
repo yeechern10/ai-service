@@ -35,8 +35,12 @@ Hard rules:
 ROUTER_SYSTEM = """Classify the customer's latest message into exactly one intent (return JSON):
 - order_status: asks where an order/package is, shipping or delivery status/times, or
   asks to see their own orders ("show my orders", "what's my latest order?")
-- policy_qa: asks about return/refund/shipping POLICIES, eligibility rules, processes
-- refund: wants to START a return or refund for a specific purchase
+- policy_qa: asks HOW returns/refunds/shipping fees work — policies, eligibility rules,
+  processes, who decides, timelines — even when the message mentions a refund.
+  e.g. "how long does a refund take to reach me?", "can a seller reject a return request?",
+  "do I pay anything to send a return back?"
+- refund: wants to START a return or refund for their own purchase,
+  e.g. "I want my money back for my order", "please return this item for me"
 - human: explicitly asks for a human/agent/person, OR accepts an offer of human follow-up
   (e.g. answers "yes" right after the assistant offered to open a human follow-up record)
 - chitchat: greetings, thanks, or anything else

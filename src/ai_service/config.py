@@ -33,6 +33,16 @@ class Settings(BaseSettings):
     # Credibility gate, tuned on evals/dataset.jsonl: on-doc queries score
     # 0.57-0.75, off-doc ~0.54, nonsense ~0.34.
     similarity_threshold: float = 0.55
+    # Labels recorded with every eval run so Langfuse runs are comparable across
+    # strategy changes. Current pipeline: single dense query embedding → pgvector
+    # cosine top-k → similarity gate (no hybrid / rerank / query rewrite).
+    rag_strategy: str = "naive rag"
+    chunk_strategy: str = "clause-level chunk"  # lettered items (2.1(a)...) split into own chunks
+
+    # Langfuse tracing (optional — disabled unless all three are set)
+    langfuse_public_key: SecretStr = SecretStr("")
+    langfuse_secret_key: SecretStr = SecretStr("")
+    langfuse_base_url: str = ""
 
     # Demo business rules — the Shopee Guarantee Period is defined in the Shopee
     # ToS (not in SRC-001), so this window is an explicit, labeled demo assumption.
@@ -54,6 +64,14 @@ class Settings(BaseSettings):
         if search_path:
             dsn += f"?options=-c%20search_path%3D{search_path}"
         return dsn
+
+    @property
+    def langfuse_enabled(self) -> bool:
+        return bool(
+            self.langfuse_public_key.get_secret_value()
+            and self.langfuse_secret_key.get_secret_value()
+            and self.langfuse_base_url
+        )
 
     @property
     def owner_dsn(self) -> str:

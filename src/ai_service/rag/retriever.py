@@ -50,15 +50,27 @@ QUERY_SQL = text("""
 """).bindparams(bindparam("qvec", type_=Vector(EMBEDDING_DIM)))
 
 
-def search_policy(
-    query: str, *, settings: Settings | None = None, engine: Engine | None = None
-) -> RetrievalResult:
+def rank_chunks(
+    query: str, *, k: int, settings: Settings | None = None, engine: Engine | None = None
+) -> list[RetrievedChunk]:
+    """Top-k chunks by cosine similarity, best first, with NO threshold applied.
+
+    The eval harness ranks once at a large k and derives every (top_k, threshold)
+    combination offline from these scores.
+    """
     s = settings or get_settings()
     eng = engine or get_app_engine()
     vec = embed_query(query, s)
     with eng.connect() as conn:
-        rows = conn.execute(QUERY_SQL, {"qvec": vec, "k": s.retrieval_top_k}).mappings().all()
-    chunks = [RetrievedChunk(score=float(r["score"]), **{k: r[k] for k in r if k != "score"}) for r in rows]
+        rows = conn.execute(QUERY_SQL, {"qvec": vec, "k": k}).mappings().all()
+    return [RetrievedChunk(score=float(r["score"]), **{c: r[c] for c in r if c != "score"}) for r in rows]
+
+
+def search_policy(
+    query: str, *, settings: Settings | None = None, engine: Engine | None = None
+) -> RetrievalResult:
+    s = settings or get_settings()
+    chunks = rank_chunks(query, k=s.retrieval_top_k, settings=s, engine=engine)
     best = max((c.score for c in chunks), default=None)
     passing = [c for c in chunks if c.score >= s.similarity_threshold]
     return RetrievalResult(chunks=passing, best_score=best, below_threshold=not passing)

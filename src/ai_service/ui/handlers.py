@@ -16,6 +16,7 @@ from langgraph.types import Command
 
 from ai_service.logging import get_logger
 from ai_service.ops import events as ops_events
+from ai_service.ops.tracing import run_config
 from ai_service.services import feedback as feedback_service
 
 log = get_logger("ui")
@@ -49,13 +50,10 @@ def render_sources(panel: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def run_config(thread_id: str, customer_id: str | None) -> dict:
-    """Graph runtime config. customer_id is fixed server-side (closure over settings),
-    never taken from a client-editable component or from the conversation."""
-    return {"configurable": {"thread_id": thread_id, "customer_id": customer_id}}
+def make_submit_handler(graph, callbacks=(), *, customer_id: str | None = None):
+    """customer_id is fixed server-side (closure over settings), never taken from a
+    client-editable component or from the conversation."""
 
-
-def make_submit_handler(graph, *, customer_id: str | None = None):
     def submit(message: str, history: list[dict], thread_id: str, pending: bool):
         message = (message or "").strip()
         if not message:
@@ -66,7 +64,7 @@ def make_submit_handler(graph, *, customer_id: str | None = None):
         try:
             result = graph.invoke(
                 {"messages": [HumanMessage(content=message)]},
-                config=run_config(thread_id, customer_id),
+                config=run_config(thread_id, callbacks, customer_id=customer_id),
             )
             if "__interrupt__" in result:  # refund confirmation pause point
                 payload = result["__interrupt__"][0].value
@@ -96,7 +94,7 @@ def make_submit_handler(graph, *, customer_id: str | None = None):
     return submit
 
 
-def make_resume_handler(graph, *, confirmed: bool, customer_id: str | None = None):
+def make_resume_handler(graph, *, confirmed: bool, callbacks=(), customer_id: str | None = None):
     def resume(history: list[dict], thread_id: str, pending: bool):
         if not pending:
             return history, "", gr.Row(visible=False), False
@@ -104,7 +102,7 @@ def make_resume_handler(graph, *, confirmed: bool, customer_id: str | None = Non
             # Same runtime identity on resume, so every node/tool sees a consistent config.
             result = graph.invoke(
                 Command(resume={"confirmed": confirmed}),
-                config=run_config(thread_id, customer_id),
+                config=run_config(thread_id, callbacks, customer_id=customer_id),
             )
             reply = _last_ai_text(result)
             sources = render_sources(result.get("sources_panel") or [])

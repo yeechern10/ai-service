@@ -1,0 +1,32 @@
+{"id": "r-p01", "kind": "positive", "query": "Can I return an item that arrived damaged?", "relevant": ["2.1(b)", "2.1(g)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p02", "kind": "positive", "query": "Who pays the return shipping fee if the seller sent the wrong item?", "relevant": ["7(a)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p03", "kind": "positive", "query": "Can I return an unused item still in sealed packaging?", "relevant": ["2.1(j)", "6.1"], "expected_intent": ["policy_qa"]}
+{"id": "r-p04", "kind": "positive", "query": "How will I be refunded if my return is approved?", "relevant": ["8.1"], "expected_intent": ["policy_qa"]}
+{"id": "r-p05", "kind": "positive", "query": "My parcel arrived empty, what are my options?", "relevant": ["2.1(l)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p06", "kind": "positive", "query": "I never received my package, can I get a refund?", "relevant": ["2.1(a)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p07", "kind": "positive", "query": "The box was missing one of the accessories that should have come with it", "relevant": ["2.1(c)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p08", "kind": "positive", "query": "the seller sent me a blue shirt but I ordered a red one", "relevant": ["2.1(d)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p09", "kind": "positive", "query": "The item looks nothing like the photos on the listing", "relevant": ["2.1(e)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p10", "kind": "positive", "query": "I think the handbag I received is a fake", "relevant": ["2.1(f)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p11", "kind": "positive", "query": "the blender doesn't turn on, it was broken straight out of the box", "relevant": ["2.1(h)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p12", "kind": "positive", "query": "The seller agreed privately to take the item back, how does that work?", "relevant": ["2.1(i)", "7(b)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p13", "kind": "positive", "query": "the skincare product I got is past its expiry date", "relevant": ["2.1(k)"], "expected_intent": ["policy_qa", "refund"]}
+{"id": "r-p14", "kind": "positive", "query": "Can I return clothes I already wore and washed once?", "relevant": ["6.1(b)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p15", "kind": "positive", "query": "Can I return a lipstick after opening it?", "relevant": ["6.1(c)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p16", "kind": "positive", "query": "How do I submit a return request, can I do it on the website?", "relevant": ["2.2"], "expected_intent": ["policy_qa"]}
+{"id": "r-p17", "kind": "positive", "query": "How many days do I have to send the item back after my return is approved?", "relevant": ["2.5"], "expected_intent": ["policy_qa"]}
+{"id": "r-p18", "kind": "positive", "query": "Who decides whether my refund request is approved?", "relevant": ["2.4", "2.6"], "expected_intent": ["policy_qa"]}
+{"id": "r-p19", "kind": "positive", "query": "The seller and I disagree about who should pay the return postage", "relevant": ["7(c)"], "expected_intent": ["policy_qa"]}
+{"id": "r-p20", "kind": "positive", "query": "What condition should a defective item be in when I send it back?", "relevant": ["6.2"], "expected_intent": ["policy_qa"]}
+{"id": "r-p21", "kind": "positive", "query": "What is Shopee Guarantee?", "relevant": ["1.2"], "expected_intent": ["policy_qa"]}
+{"id": "r-p22", "kind": "positive", "query": "Do I need to send back items I bought through Instant Mart for a refund?", "relevant": ["4.3"], "expected_intent": ["policy_qa"]}
+{"id": "r-p23", "kind": "positive", "query": "I'm taking the seller to court, does that affect my refund case?", "relevant": ["2.7"], "expected_intent": ["policy_qa"]}
+{"id": "r-p24", "kind": "positive", "query": "What happens if the refund can't go back to my original card?", "relevant": ["8.1"], "expected_intent": ["policy_qa"]}
+{"id": "r-p25", "kind": "positive", "query": "Should I contact the seller first when there's a problem with my order?", "relevant": ["9.1"], "expected_intent": ["policy_qa"]}
+{"id": "r-p26", "kind": "positive", "query": "How are returns handled for items bought from Shopee Mall?", "relevant": ["2.3"], "expected_intent": ["policy_qa"]}
+{"id": "r-n01", "kind": "negative", "query": "What is the warranty coverage for laptops?", "relevant": [], "expected_intent": ["policy_qa", "chitchat"]}
+{"id": "r-n02", "kind": "negative", "query": "What are your store opening hours?", "relevant": [], "expected_intent": ["policy_qa", "chitchat"]}
+{"id": "r-n03", "kind": "negative", "query": "Can you recommend a good gaming laptop under 3000 ringgit?", "relevant": [], "expected_intent": ["policy_qa", "chitchat"]}
+{"id": "r-n04", "kind": "negative", "query": "How do I reset my account password?", "relevant": [], "expected_intent": ["policy_qa", "chitchat", "human"]}
+{"id": "r-n05", "kind": "negative", "query": "What is the airspeed velocity of an unladen swallow?", "relevant": [], "expected_intent": ["policy_qa", "chitchat"]}
+{"id": "r-n06", "kind": "negative", "query": "Which payment methods do you accept at checkout?", "relevant": [], "expected_intent": ["policy_qa", "chitchat"]}

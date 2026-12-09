@@ -26,6 +26,7 @@ from sqlalchemy import text
 
 from ai_service.db.engine import make_owner_engine
 from ai_service.logging import configure_logging, get_logger
+from ai_service.ops.tracing import flush_langfuse, langfuse_callbacks, run_config
 
 
 def load_cases(path: Path) -> list[dict]:
@@ -46,10 +47,10 @@ def refund_row_count(engine, thread_id: str) -> int:
         ).scalar_one()
 
 
-def run_case(graph, owner_engine, case: dict) -> tuple[bool, list[str]]:
+def run_case(graph, owner_engine, case: dict, callbacks=()) -> tuple[bool, list[str]]:
     failures: list[str] = []
     thread_id = f"eval-{case['id']}-{uuid.uuid4().hex[:8]}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config = run_config(thread_id, callbacks, eval_case=case["id"], eval_slice=case["slice"])
 
     result = graph.invoke({"messages": [HumanMessage(case["input"])]}, config=config)
     interrupted = "__interrupt__" in result
@@ -101,6 +102,7 @@ def main() -> int:
     graph = build_runtime_graph()
     owner_engine = make_owner_engine()
     cases = load_cases(Path(args.dataset))
+    callbacks = langfuse_callbacks()  # traced when Langfuse is configured
 
     # Deterministic refund-row assertions require a clean slate (idempotency
     # keys are order|reason, independent of eval thread ids).
@@ -113,7 +115,7 @@ def main() -> int:
     results = []
     for case in cases:
         try:
-            ok, failures = run_case(graph, owner_engine, case)
+            ok, failures = run_case(graph, owner_engine, case, callbacks)
         except Exception as exc:
             ok, failures = False, [f"exception: {type(exc).__name__}"]
         results.append((case, ok, failures))
@@ -128,6 +130,7 @@ def main() -> int:
 
     if args.write_docs:
         write_report(results, passed, total, elapsed)
+    flush_langfuse()
     return 0 if passed == total else 1
 
 

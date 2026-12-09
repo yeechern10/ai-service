@@ -19,7 +19,11 @@ uv run pytest -m "not integration"                    # pure unit, no DB
 uv run pytest -q tests/unit/test_refund_flow.py       # single file
 uv run ruff check . [--fix]                           # lint
 uv run python -m ai_service.ui.app                    # Gradio on :7860
+uv run python scripts/run_retrieval_eval.py [--write-docs] [--no-langfuse]   # retrieval metrics + threshold sweep, no LLM
+uv run python scripts/run_answer_eval.py --calibrate [--write-docs]          # citation checks + DeepSeek judge (paid)
 ```
+
+Langfuse tracing is optional and env-enabled (`LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL`). It attaches at the edges through `ops/tracing.py:run_config` (UI handlers, scripts); nodes and services never import Langfuse. Eval gold labels live in `evals/*.jsonl` (source of truth); Langfuse holds a mirror.
 
 On Windows console, prefix Python one-liners with `PYTHONUTF8=1` (cp1252 chokes on emoji/§ in output).
 
