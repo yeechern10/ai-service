@@ -26,8 +26,9 @@ def require_ingested_policy():
 def test_damaged_item_query_hits_clause_21():
     result = search_policy("my item arrived damaged, can I get a refund?")
     assert not result.below_threshold
-    assert result.chunks[0].clause_no == "2.1"
-    assert result.chunks[0].citation == "[SRC-001 §2.1]"
+    clause = result.chunks[0].clause_no
+    assert clause is not None and clause.startswith("2.1")
+    assert result.chunks[0].citation.startswith("[SRC-001 §2.1")
     assert result.chunks[0].jurisdiction == "Shopee Malaysia"
 
 
@@ -40,4 +41,4 @@ def test_nonsense_query_falls_below_threshold():
 def test_shipping_fee_query_hits_clause_7():
     result = search_policy("who pays the return shipping fee?")
     assert not result.below_threshold
-    assert any(c.clause_no == "7" for c in result.chunks)
+    assert any(c.clause_no is not None and c.clause_no.startswith("7") for c in result.chunks)

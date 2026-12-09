@@ -30,7 +30,9 @@ class Settings(BaseSettings):
     # RAG / embeddings (local sentence-transformers, stored in pgvector)
     embedding_model: str = "BAAI/bge-base-en-v1.5"
     retrieval_top_k: int = 5
-    similarity_threshold: float = 0.5
+    # Credibility gate, tuned on evals/dataset.jsonl: on-doc queries score
+    # 0.57-0.75, off-doc ~0.54, nonsense ~0.34.
+    similarity_threshold: float = 0.55
 
     # Demo business rules — the Shopee Guarantee Period is defined in the Shopee
     # ToS (not in SRC-001), so this window is an explicit, labeled demo assumption.

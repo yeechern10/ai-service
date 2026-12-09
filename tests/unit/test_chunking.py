@@ -21,15 +21,32 @@ def chunks():
 def test_all_sections_present(chunks):
     clauses = {c.clause_no for c in chunks}
     for section in range(1, 10):
-        assert any(c == str(section) or c.startswith(f"{section}.") for c in clauses), section
+        found = any(
+            c == str(section) or c.startswith(f"{section}.") or c.startswith(f"{section}(")
+            for c in clauses
+        )
+        assert found, section
 
 
 def test_clause_21_eligibility_list_intact(chunks):
-    joined = "\n".join(c.content for c in chunks if c.clause_no == "2.1")
+    joined = "\n".join(c.content for c in chunks if c.clause_no.startswith("2.1"))
     assert "a) The Item has not been received" in joined
     assert "l) Empty / suspicious parcels" in joined
     assert "located in Malaysia" in joined  # Malaysia-only qualifier stays with 2.1
     assert "Counterfeit item return policy" in joined  # footnotes stay with 2.1
+
+
+def test_lettered_items_become_individually_citable_chunks(chunks):
+    item_b = [c for c in chunks if c.clause_no == "2.1(b)"]
+    assert len(item_b) == 1
+    assert "defective and/or damaged" in item_b[0].content
+    assert "following circumstances" in item_b[0].content  # framing intro carried in
+    item_l = [c for c in chunks if c.clause_no == "2.1(l)"]
+    assert len(item_l) == 1
+    assert "Empty / suspicious parcels" in item_l[0].content
+    # framing-only chunk keeps the clause-level qualifiers
+    framing = [c for c in chunks if c.clause_no == "2.1"]
+    assert framing and "located in Malaysia" in framing[0].content
 
 
 def test_every_chunk_self_contained(chunks):
@@ -39,13 +56,14 @@ def test_every_chunk_self_contained(chunks):
 
 
 def test_clause_7_without_subclauses(chunks):
-    c7 = [c for c in chunks if c.clause_no == "7"]
+    c7 = [c for c in chunks if c.clause_no.startswith("7")]
     assert c7, "section 7 has no 7.x sub-clauses; content must attach to clause 7"
-    assert "Seller will bear" in c7[0].content
+    joined = "\n".join(c.content for c in c7)
+    assert "Seller will bear" in joined
 
 
 def test_clause_81_refund_methods(chunks):
-    joined = "\n".join(c.content for c in chunks if c.clause_no == "8.1")
+    joined = "\n".join(c.content for c in chunks if c.clause_no.startswith("8.1"))
     assert "Original Payment Method" in joined
 
 
@@ -67,4 +85,4 @@ def test_deterministic_reparse():
 
 
 def test_reasonable_chunk_count(chunks):
-    assert 20 <= len(chunks) <= 45
+    assert 20 <= len(chunks) <= 60  # item-level chunks (2.1(a)-(l) etc.) grow the count
