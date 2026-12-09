@@ -50,10 +50,17 @@ def build_runtime_graph():
 def create_app(graph=None) -> gr.Blocks:
     settings = get_settings()
     graph = graph or build_runtime_graph()
-    submit = make_submit_handler(graph)
+    # Fixed demo identity from server settings — bound into the handlers by closure,
+    # so the browser can't change it (not authentication; see the header note).
+    customer_id = settings.demo_customer_alias
+    submit = make_submit_handler(graph, customer_id=customer_id)
 
     with gr.Blocks(title="Olist Demo Store — AI Customer Service") as demo:
         gr.Markdown(HEADER_MD)
+        gr.Markdown(
+            f"**Demo customer: `{customer_id}`** — fixed demo identity; "
+            "no sign-in or authentication."
+        )
         with gr.Tabs():
             with gr.Tab("Chat"):  # noqa: SIM117 - Gradio layout uses context nesting
                 with gr.Row():
@@ -61,7 +68,10 @@ def create_app(graph=None) -> gr.Blocks:
                         chatbot = gr.Chatbot(type="messages", height=520, label="Chat")
                         message = gr.Textbox(
                             label="Your message",
-                            placeholder="e.g. Can I return an item that arrived damaged?",
+                            placeholder=(
+                                "e.g. Where is my latest order? · "
+                                "Can I return an item that arrived damaged?"
+                            ),
                         )
                         # Shown only while the graph sits at the refund interrupt.
                         confirm_row = gr.Row(visible=False)
@@ -100,8 +110,14 @@ def create_app(graph=None) -> gr.Blocks:
 
         resume_inputs = [chatbot, thread_id, pending]
         resume_outputs = [chatbot, sources, confirm_row, pending]
-        confirm_btn.click(make_resume_handler(graph, confirmed=True), resume_inputs, resume_outputs)
-        cancel_btn.click(make_resume_handler(graph, confirmed=False), resume_inputs, resume_outputs)
+        confirm_btn.click(
+            make_resume_handler(graph, confirmed=True, customer_id=customer_id),
+            resume_inputs, resume_outputs,
+        )
+        cancel_btn.click(
+            make_resume_handler(graph, confirmed=False, customer_id=customer_id),
+            resume_inputs, resume_outputs,
+        )
 
         thumbs_up.click(make_feedback_handler("up"), inputs=[thread_id], outputs=[feedback_ack])
         thumbs_down.click(make_feedback_handler("down"), inputs=[thread_id], outputs=[feedback_ack])

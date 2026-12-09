@@ -27,6 +27,13 @@ ORDER_STATUS_RE = re.compile(
     r"|package|parcel)\b",
     re.I,
 )
+# "show my orders", "my latest order", "order history" — the customer's own orders.
+# Singular "my order" alone is left to the classifier ("policy for my order" is policy_qa).
+MY_ORDERS_RE = re.compile(
+    r"\b(my orders|my (latest|last|recent|most recent|newest|previous|past) orders?"
+    r"|order history|orders? (have|did|do) i)\b",
+    re.I,
+)
 
 
 class RouterOutput(BaseModel):
@@ -50,6 +57,8 @@ def heuristic_route(message: str) -> Intent | None:
     if REFUND_RE.search(message):
         return "refund"
     if extract_order_reference(message) and ORDER_STATUS_RE.search(message):
+        return "order_status"
+    if MY_ORDERS_RE.search(message):
         return "order_status"
     return None
 

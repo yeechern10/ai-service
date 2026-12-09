@@ -56,3 +56,16 @@ def test_order_ref_without_status_words_is_not_order_status():
     # "ORD-1024" alone must not trigger order_status heuristics
     assert heuristic_route("ORD-1024") is None
     assert heuristic_route("has ORD-1024 been delivered?") == "order_status"
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["show my orders", "What's my latest order?", "list my recent orders", "my order history"],
+)
+def test_my_orders_routes_to_order_status(message):
+    assert heuristic_route(message) == "order_status"
+
+
+def test_singular_my_order_left_to_classifier():
+    # "policy for my order" may be policy_qa — no heuristic decision.
+    assert heuristic_route("what's the return policy for my order?") is None

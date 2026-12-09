@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # ToS (not in SRC-001), so this window is an explicit, labeled demo assumption.
     demo_refund_window_days: int = 15
 
+    # Fixed demo identity (no sign-in, not authentication): the server injects this
+    # alias into the graph's runtime config; the LLM and the user can never set it.
+    demo_customer_alias: str = "CUS-0001"
+
     # Ops tab gate (demo-only, not a real auth system)
     ops_token: SecretStr = SecretStr("dev-ops-token")
 

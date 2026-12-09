@@ -49,7 +49,13 @@ def render_sources(panel: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def make_submit_handler(graph):
+def run_config(thread_id: str, customer_id: str | None) -> dict:
+    """Graph runtime config. customer_id is fixed server-side (closure over settings),
+    never taken from a client-editable component or from the conversation."""
+    return {"configurable": {"thread_id": thread_id, "customer_id": customer_id}}
+
+
+def make_submit_handler(graph, *, customer_id: str | None = None):
     def submit(message: str, history: list[dict], thread_id: str, pending: bool):
         message = (message or "").strip()
         if not message:
@@ -60,7 +66,7 @@ def make_submit_handler(graph):
         try:
             result = graph.invoke(
                 {"messages": [HumanMessage(content=message)]},
-                config={"configurable": {"thread_id": thread_id}},
+                config=run_config(thread_id, customer_id),
             )
             if "__interrupt__" in result:  # refund confirmation pause point
                 payload = result["__interrupt__"][0].value
@@ -90,14 +96,15 @@ def make_submit_handler(graph):
     return submit
 
 
-def make_resume_handler(graph, *, confirmed: bool):
+def make_resume_handler(graph, *, confirmed: bool, customer_id: str | None = None):
     def resume(history: list[dict], thread_id: str, pending: bool):
         if not pending:
             return history, "", gr.Row(visible=False), False
         try:
+            # Same runtime identity on resume, so every node/tool sees a consistent config.
             result = graph.invoke(
                 Command(resume={"confirmed": confirmed}),
-                config={"configurable": {"thread_id": thread_id}},
+                config=run_config(thread_id, customer_id),
             )
             reply = _last_ai_text(result)
             sources = render_sources(result.get("sources_panel") or [])

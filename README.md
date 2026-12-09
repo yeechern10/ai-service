@@ -9,7 +9,7 @@ An LLM-agent customer-service prototype over the [Olist Brazilian E-Commerce dat
 | Capability | What happens |
 |---|---|
 | **Policy Q&A (RAG)** | Clause-aware chunks of SRC-001 in pgvector; answers cite `[SRC-001 §2.1(b)]`; a similarity gate falls back honestly instead of guessing |
-| **Order tracking (tool calling)** | `get_order_status()` runs read-only parameterized SQL as a least-privilege role; demo aliases `ORD-1024` / `ORD-2048` map to real Olist orders |
+| **Order tracking (tool calling)** | `get_order_status()` and `list_my_orders()` run read-only parameterized SQL as a least-privilege role; demo aliases `ORD-1024` / `ORD-2048` map to real Olist orders; fixed demo customer `CUS-0001` is injected server-side via runtime config (the LLM never supplies identity) |
 | **Refund workflow (LangGraph interrupt)** | collect → order lookup → policy retrieval → **deterministic** eligibility → user confirmation card → idempotent simulated execution |
 | **Human handoff** | demo follow-up tickets, always labeled as local-only records |
 | **Ops** | token-gated tab with event stream (per-node latency split), tickets, feedback |

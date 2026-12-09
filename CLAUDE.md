@@ -13,7 +13,7 @@ uv sync                                               # install (CPU torch via p
 docker compose up -d                                  # Postgres+pgvector on port 5433 (5432 is used by another local project)
 uv run python scripts/ingest_olist.py                 # load CSVs from data/olist-brazilian-ecommerce (gitignored)
 uv run python scripts/ingest_policy.py                # chunk+embed SRC-001 into pgvector (idempotent)
-uv run python scripts/seed_demo.py                    # demo aliases: ORD-1024 (old order) and ORD-2048 (recent order)
+uv run python scripts/seed_demo.py                    # demo aliases: ORD-1024 (old), ORD-2048 (recent), CUS-0001 (fixed demo customer)
 uv run pytest                                         # unit + integration (needs DB; auto-skips without)
 uv run pytest -m "not integration"                    # pure unit, no DB
 uv run pytest -q tests/unit/test_refund_flow.py       # single file
@@ -40,6 +40,7 @@ guardrail_input → router → policy_qa: retrieve_policy → answer
 **Invariants that must not regress (all test-covered):**
 - The LLM never decides refund eligibility and never triggers execution. `services/eligibility.py` decides deterministically; `refund_execute` is reachable only via the interrupt-confirmed edge; all refund-path user text is templated in `prompts.py` (no LLM in the money path).
 - `execute_simulated_refund` is idempotent via `ON CONFLICT (idempotency_key)` with key `sha256(order_id|reason_code)` generated *before* the interrupt (it must survive the confirm node's restart-on-resume).
+- Customer identity (`list_my_orders`) comes only from `config["configurable"]["customer_id"]`, set server-side from `settings.demo_customer_alias` (fixed demo identity, not auth). The tool schema has no identity argument; never add one the LLM can fill.
 - `get_order_status` returns byte-identical NOT_FOUND for unknown/malformed/injection inputs (no existence leakage) and never returns customer PII fields.
 - DB roles: `ai_app` is SELECT-only on `olist.*`, INSERT/UPDATE (no DELETE, no DDL) on `app.*`; `ai_owner` does migrations/ingestion. Agent query path always uses `ai_app`.
 - Retrieval below the similarity threshold → templated honest fallback, never an LLM guess.

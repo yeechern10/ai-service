@@ -50,6 +50,22 @@ class DemoOrderAlias(Base):
     __table_args__ = {"schema": "app"}
 
 
+class DemoCustomerAlias(Base):
+    """Stable demo customer label (CUS-0001) mapped to a real Olist customer_unique_id.
+
+    customer_unique_id identifies the person; olist.customers.customer_id is issued
+    per order, so it cannot group a customer's orders. The alias is a fixed demo
+    identity chosen server-side, never an authenticated user.
+    """
+
+    __tablename__ = "demo_customer_aliases"
+    alias: Mapped[str] = mapped_column(String(32), primary_key=True)
+    customer_unique_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = {"schema": "app"}
+
+
 class SimulatedRefund(Base):
     """Audit record for SIMULATED refunds. Never a real payment, never touches olist.*.
 

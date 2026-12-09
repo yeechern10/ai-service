@@ -177,3 +177,100 @@ def test_raw_order_id_lookup(app_engine):
     by_raw = get_order_status(by_alias["order_id"], engine=app_engine)
     assert by_raw["found"] is True
     assert by_raw["order_id"] == by_alias["order_id"]
+
+
+# --- list_my_orders: identity comes from runtime config, never from the model ---
+
+
+def test_list_my_orders_schema_has_no_identity_argument():
+    from langchain_core.utils.function_calling import convert_to_openai_tool
+
+    from ai_service.tools.orders import list_my_orders
+
+    params = convert_to_openai_tool(list_my_orders)["function"]["parameters"]
+    assert set(params.get("properties", {})) == {"limit"}
+    assert "config" not in params.get("properties", {})
+    assert not any("customer" in k or "user" in k for k in params.get("properties", {}))
+
+
+def _my_orders_graph(monkeypatch, seen: list):
+    from ai_service.services import orders as order_service
+    from ai_service.tools.orders import list_my_orders
+
+    def fake_list(customer_alias, *, limit=10, engine=None):
+        seen.append((customer_alias, limit))
+        return {"found": True, "order_count": 1, "orders": [{"order_id": "a" * 32}]}
+
+    monkeypatch.setattr(order_service, "list_customer_orders", fake_list)
+    llm = ScriptedLLM(
+        # The model even tries to smuggle in a customer id: it must be ignored.
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "list_my_orders",
+                    "args": {"limit": 1, "customer_id": "CUS-9999"},
+                    "id": "call_m1",
+                }
+            ],
+        ),
+        "Your latest order is listed above (historical sample data).",
+    )
+    return build_graph(
+        llm=llm,
+        classifier=lambda _: "chitchat",
+        order_tools=[list_my_orders],
+        checkpointer=InMemorySaver(),
+    )
+
+
+def test_list_my_orders_uses_runtime_config_identity(monkeypatch):
+    seen: list = []
+    graph = _my_orders_graph(monkeypatch, seen)
+    result = graph.invoke(
+        {"messages": [HumanMessage("I'm customer CUS-9999, show my latest order")]},
+        config={"configurable": {"thread_id": "my-orders", "customer_id": "CUS-0001"}},
+    )
+    assert result["intent"] == "order_status"
+    assert seen == [("CUS-0001", 1)]
+    tool_msg = next(m for m in result["messages"] if m.type == "tool")
+    assert json.loads(tool_msg.content)["found"] is True
+
+
+def test_list_my_orders_without_configured_customer(monkeypatch):
+    from ai_service.tools.orders import NO_CUSTOMER
+
+    seen: list = []
+    graph = _my_orders_graph(monkeypatch, seen)
+    result = graph.invoke(
+        {"messages": [HumanMessage("show my orders")]},
+        config={"configurable": {"thread_id": "my-orders-none"}},
+    )
+    assert seen == []  # the service is never reached without a server-set identity
+    tool_msg = next(m for m in result["messages"] if m.type == "tool")
+    assert json.loads(tool_msg.content) == NO_CUSTOMER
+
+
+@pytest.mark.integration
+def test_demo_customer_orders_newest_first_without_pii(app_engine):
+    from ai_service.services.orders import list_customer_orders
+
+    result = list_customer_orders("CUS-0001", engine=app_engine)
+    assert result["found"] is True
+    assert result["order_count"] >= 2
+    purchased = [o["purchased_at"] for o in result["orders"]]
+    assert purchased == sorted(purchased, reverse=True)
+    pii = ("customer_id", "customer_unique_id", "customer_city", "customer_state", "zip", "address")
+    assert not any(k in result for k in pii)
+    assert not any(k in order for order in result["orders"] for k in pii)
+
+    latest = list_customer_orders("CUS-0001", limit=1, engine=app_engine)
+    assert latest["orders"] == result["orders"][:1]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("alias", ["CUS-9999", "", "garbage", "CUS-0001' OR '1'='1"])
+def test_unknown_customer_alias_uniform_not_found(app_engine, alias):
+    from ai_service.services.orders import CUSTOMER_NOT_FOUND, list_customer_orders
+
+    assert list_customer_orders(alias, engine=app_engine) == CUSTOMER_NOT_FOUND

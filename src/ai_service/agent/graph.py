@@ -50,10 +50,10 @@ from ai_service.agent.nodes.routing import (
 )
 from ai_service.agent.state import AgentState
 from ai_service.rag.retriever import search_policy
-from ai_service.tools.orders import get_order_status
+from ai_service.tools.orders import get_order_status, list_my_orders
 from ai_service.tools.policy import search_policy as search_policy_tool
 
-DEFAULT_ORDER_TOOLS = [get_order_status, search_policy_tool]
+DEFAULT_ORDER_TOOLS = [get_order_status, list_my_orders, search_policy_tool]
 
 
 def build_graph(

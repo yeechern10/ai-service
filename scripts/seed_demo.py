@@ -6,7 +6,10 @@
   window (the demo clock anchors to the dataset's newest delivery), so it
   demonstrates the full confirm -> simulated-refund happy path.
 
-Both picks are deterministic and reproducible after any re-ingest.
+- CUS-0001: fixed demo customer (customer_unique_id with the most orders) used
+  by the list_my_orders tool. The UI shows it; it is not authentication.
+
+All picks are deterministic and reproducible after any re-ingest.
 
 Usage:
     uv run python scripts/seed_demo.py [--alias ORD-1024 --order-id <olist_order_id>]
@@ -48,6 +51,27 @@ UPSERT_ALIAS_SQL = text("""
     ON CONFLICT (alias) DO UPDATE SET order_id = EXCLUDED.order_id, note = EXCLUDED.note
 """)
 
+# CUS-0001: the person (customer_unique_id) with the most orders (>= 2), ties
+# broken by latest purchase then id — deterministic across re-ingests.
+DEMO_CUSTOMER_ALIAS = "CUS-0001"
+PICK_CUSTOMER_SQL = text("""
+    SELECT c.customer_unique_id
+    FROM olist.customers c
+    JOIN olist.orders o ON o.customer_id = c.customer_id
+    WHERE c.customer_unique_id IS NOT NULL
+    GROUP BY c.customer_unique_id
+    HAVING COUNT(*) >= 2
+    ORDER BY COUNT(*) DESC, MAX(o.order_purchase_timestamp) DESC, c.customer_unique_id
+    LIMIT 1
+""")
+
+UPSERT_CUSTOMER_SQL = text("""
+    INSERT INTO app.demo_customer_aliases (alias, customer_unique_id, note)
+    VALUES (:alias, :customer_unique_id, :note)
+    ON CONFLICT (alias) DO UPDATE
+        SET customer_unique_id = EXCLUDED.customer_unique_id, note = EXCLUDED.note
+""")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -86,6 +110,22 @@ def main() -> int:
             conn.execute(UPSERT_ALIAS_SQL, {"alias": alias, "order_id": order_id, "note": note})
             log.info("demo_alias_seeded", alias=alias, order_id=order_id)
             print(f"{alias} -> {order_id}")
+
+        if not args.alias:
+            unique_id = conn.execute(PICK_CUSTOMER_SQL).scalar_one_or_none()
+            if unique_id is None:
+                log.error("no_repeat_customer_found", hint="run scripts/ingest_olist.py first")
+                return 1
+            conn.execute(
+                UPSERT_CUSTOMER_SQL,
+                {
+                    "alias": DEMO_CUSTOMER_ALIAS,
+                    "customer_unique_id": unique_id,
+                    "note": "Demo fixture: fixed demo customer with the most orders",
+                },
+            )
+            log.info("demo_customer_seeded", alias=DEMO_CUSTOMER_ALIAS)
+            print(f"{DEMO_CUSTOMER_ALIAS} -> {unique_id}")
     return 0
 
 

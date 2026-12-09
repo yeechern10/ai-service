@@ -1,213 +1,212 @@
-# AI 客服项目 PRD（草稿）
+# AI Customer Service Project PRD (Draft)
 
-> 状态：草稿，业务规则待确认  
-> 版本：0.2  
-> 日期：2026-12-08  
-> 用途：产品范围与验收基线；后续可交给 Claude Code 拆解技术方案和开发任务。
+> Status: Draft; business rules require confirmation  
+> Version: 0.2  
+> Date: 2026-12-08  
+> Purpose: Product scope and acceptance baseline; may later be used by Claude Code to break down the technical design and development tasks.
 
-## 1. 项目概述
+## 1. Project Overview
 
-建设一个面向巴西电商场景的 AI 客服原型，使用 Brazilian E-Commerce Public Dataset by Olist 作为演示/开发数据库。首期聚焦三个核心能力：基于政策文档的 RAG 问答、通过工具调用查询订单/物流状态、以及按工作流检查退款资格并执行模拟退款。系统必须依据文档和结构化数据作答；当数据不足、资格不明确或用户需要真实业务处理时，明确说明并兜底。
+Build an AI customer service prototype for the Brazilian e-commerce context, using the Brazilian E-Commerce Public Dataset by Olist as its demo/development database. The first release focuses on three core capabilities: RAG question answering based on policy documents, order and shipment status lookup through tool calling, and a workflow that checks refund eligibility and performs simulated refunds. The system must answer based on documents and structured data. When data is insufficient, eligibility is unclear, or the user needs real business processing, it must say so clearly and provide a safe fallback.
 
-本稿暂按“单一演示应用、Gradio 文字聊天、业务场景设定在巴西、所有产品界面与 AI 对话使用英语”设计。Olist 是历史公开数据集，不是实时电商后台；因此当前项目定位为基于历史样例数据的客服原型，不得暗示能查询真实用户的实时订单或执行真实退款、取消、改址等操作。数据库字段和数据值保留原始形式；面向用户的说明、政策演示文档及回答统一使用英语。
+This draft assumes a single demo application, text chat in Gradio, a business scenario set in Brazil, and English for all product UI and AI conversations. Olist is a historical public dataset, not a live e-commerce backend. The project is therefore a customer service prototype based on historical sample data; it must not imply that it can look up real users' live orders or perform real refunds, cancellations, address changes, or similar actions. Database fields and values remain in their original form; user-facing explanations, demo policy documents, and responses use English.
 
-**已确定技术约束：Gradio 作为简单展示 UI，PostgreSQL 作为应用数据库，LangGraph 作为 Agent 工作流/编排架构。**
+**Confirmed technical constraints: Gradio for a lightweight demo UI, PostgreSQL as the application database, and LangGraph for agent workflow/orchestration.**
 
-## 2. 背景与问题
+## 2. Background and Problem
 
-- 电商用户会反复询问订单状态、配送时间、付款方式、商品信息和售后政策。
-- 用户希望更快获得一致的答复，不必反复查找帮助文档。
-- 纯生成式回答可能出现编造、过期或越权承诺，因此需要受控知识来源、拒答规则和人工兜底。
-- Olist 数据适合构建可查询的历史订单演示，但数据年代较早且匿名化，不能代表当前真实交易。
+- E-commerce customers repeatedly ask about order status, delivery times, payment methods, product information, and after-sales policies.
+- Customers want faster, more consistent answers without repeatedly searching help documents.
+- Purely generative answers can be fabricated, outdated, or make unauthorized promises, so the system needs controlled knowledge sources, refusal rules, and human fallback.
+- Olist is suitable for building a queryable historical order demo, but its data is old and anonymized and does not represent current real transactions.
 
-## 3. 目标与成功指标
+## 3. Goals and Success Metrics
 
-### 目标
+### Goals
 
-1. 让用户能通过自然语言查询样例电商订单和商品相关信息。
-2. 回答优先依据 Olist 结构化记录或已审核的客服知识，并在适用时展示来源/数据时间说明。
-3. 对无法可靠回答的问题诚实说明，并提供可执行的下一步（补充信息、联系人工或留下工单）。
-4. 让运营人员能够维护知识内容并检查对话质量。
+1. Let users query sample e-commerce orders and product-related information in natural language.
+2. Base answers primarily on Olist structured records or reviewed customer service knowledge, showing the source/data date where applicable.
+3. Be transparent when a question cannot be answered reliably and offer an actionable next step (provide more information, contact a human, or leave a ticket).
+4. Let operations staff maintain knowledge content and review conversation quality.
 
-### 首期指标（上线前由业务方设定目标值）
+### Initial Metrics (targets to be set by the business before launch)
 
-| 指标 | 口径 | 目标值 |
+| Metric | Definition | Target |
 |---|---|---|
-| 有效回答率 | 被抽检为正确且解决问题的 AI 回答 / 抽检 AI 回答 | 待定 |
-| 自助解决率 | 无需人工跟进且用户反馈解决的会话 / 总会话 | 待定 |
-| 转人工成功率 | 用户请求人工后成功创建人工跟进 / 人工请求数 | 待定 |
-| 用户满意度 | 会话结束后的满意反馈比例 | 待定 |
-| 严重错误数 | 编造政策、错误承诺、泄露数据等严重问题 | 目标为 0 |
+| Effective answer rate | AI answers sampled as correct and resolving the issue / sampled AI answers | TBD |
+| Self-service resolution rate | Conversations resolved according to user feedback without human follow-up / total conversations | TBD |
+| Successful human handoff rate | Successful human follow-ups created after a user request / human requests | TBD |
+| User satisfaction | Share of conversations with positive post-conversation feedback | TBD |
+| Severe error count | Serious issues such as fabricated policies, incorrect promises, or data disclosure | Target: 0 |
 
-## 4. 用户与使用场景
+## 4. Users and Use Cases
 
-### 用户
+### Users
 
-- **咨询用户**：希望查询信息、解决问题或联系人工。
-- **客服/运营人员**：接手 AI 无法解决的会话，维护知识并复核回答质量。
-- **管理员**：配置业务信息、权限和运行规则（是否独立角色待确认）。
+- **Customer**: wants information, help resolving an issue, or contact with a human.
+- **Customer service/operations staff**: take over conversations the AI cannot resolve, maintain knowledge, and review answer quality.
+- **Administrator**: configures business information, permissions, and operating rules (whether this is a separate role is TBD).
 
-### 核心场景
+### Core Use Cases
 
-1. **Knowledge Q&A（RAG）**：用户询问有质量问题的商品是否可以退货，Agent 检索 Return Policy，核对相关条款后给出答案及文档引用。
-2. **Order Tracking（Tool Calling）**：用户询问订单 `ORD-1024` 是否发货，Agent 调用 `get_order_status()` 查询 PostgreSQL 中的订单/物流数据，再按查询结果回答。
-3. **Refund Request（Agent Workflow）**：用户提出退货/退款，Agent 依次查询订单、检索退款政策、判断资格、向用户展示依据并取得确认，然后执行模拟退款并返回结果。
-4. 信息不足（如没有订单号或订单含多个商品）时，Agent 先澄清；数据不存在或资格无法确定时不得猜测或模拟成功。
+1. **Knowledge Q&A (RAG)**: A user asks whether a defective product can be returned. The agent retrieves the Return Policy, checks the relevant clauses, and answers with document citations.
+2. **Order Tracking (Tool Calling)**: A user asks whether order `ORD-1024` has shipped. The agent calls `get_order_status()` to query order/shipment data in PostgreSQL and answers from the result.
+3. **Refund Request (Agent Workflow)**: A user requests a return/refund. The agent looks up the order, retrieves the refund policy, determines eligibility, shows the rationale and requests confirmation, then performs a simulated refund and returns the result.
+4. When information is insufficient (for example, no order number or an order with multiple items), the agent asks a clarifying question first. It must not guess or simulate success when data is missing or eligibility cannot be determined.
 
-## 5. MVP 范围
+## 5. MVP Scope
 
-### 本期包含
+### Included in This Release
 
-- Gradio 聊天界面，首期面向巴西电商业务场景的英语演示用户。
-- 使用 Gradio 实现轻量演示 UI，优先适配本地开发和项目演示，不要求首期打造生产级电商前端。
-- UI 包含聊天输入/消息历史、必要的运行状态提示，以及展示文档引用、订单查询结果、退款资格与模拟执行结果的区域。
-- 退款工作流需在 Gradio 界面中展示待确认摘要，并提供明确的确认/取消操作；用户确认前不得执行模拟退款。
-- Knowledge Q&A：以来源登记 `SRC-001` 中的 Shopee Malaysia Refunds and Return Policy 作为英语 RAG 演示文档，回答附文档标题和条款编号引用；明确说明这是 Shopee Malaysia 的平台政策参考，不是 Olist 商家的正式政策。
-- Order Tracking：提供只读 `get_order_status(order_id)` 工具，从 PostgreSQL 查询订单状态及可用物流时间点。
-- Refund Request：实现有明确步骤和状态的 Agent 工作流：收集订单/商品信息 → 查询订单 → 检索政策 → 资格判断 → 向用户展示判断依据并请求确认 → 执行模拟退款 → 返回模拟结果。
-- LangGraph 负责对话状态和多步骤工作流编排；订单查询、政策检索、资格判断、用户确认与模拟退款应拆分为职责清晰的节点/工具，并显式处理成功、失败、需澄清、需人工确认等分支。
-- PostgreSQL 保存导入后的 Olist 数据及应用自身数据（例如会话状态、演示订单别名、模拟退款记录）；原始 Olist 业务表在客服查询路径中只读。
-- 演示订单与 Olist 映射：可使用 Olist 真实字段和历史样例，也可维护 `ORD-1024` 这类稳定演示别名/夹具；映射应清楚且可复现。
-- 会话开始、连续对话、结束及基本状态提示。
-- 对无依据回答、工具错误、订单不存在和资格不确定提供安全兜底。
-- 基础运营查看：会话记录、工具调用/工作流结果及知识来源。
-- 基本访问控制、错误日志和敏感字段保护。
+- A Gradio chat interface for English-speaking demo users in a Brazilian e-commerce scenario.
+- A lightweight demo UI in Gradio, optimized for local development and project demonstrations; a production-grade e-commerce front end is not required for the first release.
+- UI elements for chat input/message history and essential runtime status, plus areas to show document citations, order lookup results, refund eligibility, and simulated execution results.
+- The refund workflow displays a pending-confirmation summary in Gradio with explicit confirm/cancel actions. No simulated refund may run before user confirmation.
+- Knowledge Q&A: use the Shopee Malaysia Refunds and Return Policy registered as source `SRC-001` as the English RAG demo document. Answers include the document title and clause citations. Clearly state that this is a Shopee Malaysia platform-policy reference, not an official policy of Olist merchants.
+- Order Tracking: provide a read-only `get_order_status(order_id)` tool to query order status and available shipment timestamps from PostgreSQL.
+- Refund Request: implement an agent workflow with explicit steps and states: collect order/item details → look up order → retrieve policy → determine eligibility → show rationale and request confirmation → perform simulated refund → return simulated result.
+- LangGraph manages conversation state and multi-step workflow orchestration. Order lookup, policy retrieval, eligibility assessment, user confirmation, and simulated refund should be separate nodes/tools with clear responsibilities and explicit success, failure, clarification-needed, and human-review branches.
+- PostgreSQL stores imported Olist data and application data (for example, conversation state, demo order aliases, and simulated refund records). Raw Olist business tables are read-only on customer service query paths.
+- Demo order mapping: use actual Olist fields and historical samples, or maintain stable demo aliases/fixtures such as `ORD-1024`; mapping must be clear and reproducible.
+- Support conversation start, continued dialogue, ending, and basic status indicators.
+- Provide safe fallbacks for unsupported answers, tool errors, missing orders, and uncertain eligibility.
+- Basic operations review: conversation records, tool calls/workflow results, and knowledge sources.
+- Basic access control, error logging, and protection of sensitive fields.
 
-### 本期不包含（暂定）
+### Excluded from This Release (Tentative)
 
-- 连接真实支付服务或真实订单后台执行退款、取消订单、改地址、改订单/账户、承诺赔偿。
-- 产品优惠查询和优惠后价格计算。
-- 完整的实时人工客服工作台和多渠道收件箱。
-- 语音客服、电话机器人、多渠道统一收件箱。
-- 多租户 SaaS、复杂角色审批、完整客服排班系统。
-- 实时连接 Olist 或任何真实电商订单系统；该数据集为历史静态样例。
-- 把匿名化样例记录映射为真实身份或允许枚举其他客户订单。
-- 对外宣称保证解决所有问题。
+- Connecting to real payment services or live order backends to issue refunds, cancel orders, change addresses, modify orders/accounts, or promise compensation.
+- Product promotion lookup and post-discount price calculation.
+- A complete live human customer service workspace and multichannel inbox.
+- Voice customer service, phone bots, or a unified multichannel inbox.
+- Multi-tenant SaaS, complex role approvals, or a full customer service scheduling system.
+- Live connections to Olist or any real e-commerce order system; this dataset is historical and static.
+- Mapping anonymized sample records to real identities or allowing enumeration of other customers' orders.
+- Public claims that the system is guaranteed to resolve every issue.
 
-## 6. 功能需求
+## 6. Functional Requirements
 
-### 6.1 用户聊天
+### 6.1 User Chat
 
-- 用户可以输入文本并看到发送中、已回复、失败等基本状态。
-- 会话中保留必要上下文，使 AI 能理解当前会话里的代词和追问。
-- 回复应简洁、礼貌、直接；不要重复用户提供的个人敏感信息。
-- 当用户提供的信息不足以区分答案时，优先询问最少量的必要信息。
-- 网络或模型调用失败时，展示可理解的错误提示，并允许重试或转人工。
+- Users can enter text and see basic states such as sending, replied, and failed.
+- Retain necessary conversation context so the AI can understand pronouns and follow-up questions within the current conversation.
+- Replies should be concise, polite, and direct; do not repeat personal sensitive information supplied by the user.
+- When user information is insufficient to distinguish the answer, ask for the minimum necessary details.
+- If network or model calls fail, show an understandable error and allow retry or human handoff.
 
-### 6.2 数据查询、知识检索与回答
+### 6.2 Data Lookup, Knowledge Retrieval, and Answers
 
-- 订单、付款、商品、卖家、配送和评价类事实必须来自明确的结构化查询结果；不得仅凭模型记忆编造。
-- 政策、退换货流程、客服时间等解释性问题仅以已启用且在有效期内的知识来源作为事实性答复依据；`SRC-001` 仅可用于 Shopee Malaysia 政策的演示检索，不可表述为 Olist 商家政策。
-- 对基于 Olist 的答复应提示数据是历史样例（数据覆盖年份为 2016–2018），不能作为当前订单状态或当前政策依据。
-- 对答案关联知识来源；若没有达到可信度门槛，不得将模型猜测包装成事实。
-- 知识存在冲突或过期时，停止给出确定性结论并引导人工确认。
-- 知识条目支持标题、正文、分类、状态、来源、负责人/维护人、更新时间和可选有效期。
-- 知识库更新后，按系统设计及时使新内容可检索，并记录处理失败。
-- 通过订单号查询时，限定返回用户请求所需字段；对不存在的订单使用统一无结果响应，避免通过不同错误信息泄露记录是否存在。
-- 用户提供订单号不等于完成身份验证；若后续接入真实系统，需另行设计认证和授权后才允许返回个人订单信息。
-- PostgreSQL 为结构化订单事实的权威来源；订单查询工具使用参数化查询/ORM，不允许模型生成并直接执行任意 SQL。
-- 政策文档可以存入 PostgreSQL 并通过全文检索或向量检索供 RAG 使用；具体检索方式由技术方案阶段结合文档规模确定。若使用向量检索，优先评估 PostgreSQL 扩展方案，以减少首期额外基础设施。
+- Facts about orders, payments, products, sellers, shipping, and reviews must come from explicit structured query results; do not fabricate them from model memory alone.
+- For explanatory questions about policies, returns, or customer service hours, use only enabled knowledge sources that are within their validity period as factual support. `SRC-001` is only for demo retrieval of Shopee Malaysia policy and must not be represented as Olist merchant policy.
+- Answers based on Olist must say that the data is historical sample data (covering 2016–2018) and cannot establish current order status or current policy.
+- Associate knowledge sources with answers. If the confidence threshold is not met, do not present a model guess as fact.
+- If knowledge sources conflict or are outdated, stop giving a definitive conclusion and direct the user to human review.
+- Knowledge entries support title, body, category, status, source, owner/maintainer, update time, and optional validity period.
+- After a knowledge base update, make new content searchable promptly according to system design and log processing failures.
+- For order number lookups, return only fields needed for the user's request. Use a uniform no-result response for missing orders to avoid leaking whether a record exists through different error messages.
+- Providing an order number does not verify identity. If a real system is integrated later, authentication and authorization must be designed before returning personal order information.
+- PostgreSQL is the source of truth for structured order facts. Order lookup tools must use parameterized queries/ORM; the model must not generate and directly execute arbitrary SQL.
+- Policy documents may be stored in PostgreSQL and served to RAG through full-text or vector search. Choose the retrieval method during technical design based on document volume. If vector search is used, first evaluate PostgreSQL extensions to reduce additional infrastructure in the first release.
 
-### 6.3 Agent 工作流（LangGraph）
+### 6.3 Agent Workflow (LangGraph)
 
-- 使用 LangGraph 显式定义节点、状态和条件边，不将退款资格判断与执行压缩为单次自由生成。
-- 图状态至少能够表达：用户请求/订单标识、查询结果引用、检索到的政策片段及引用、资格判断及理由、是否等待用户确认、模拟退款结果、错误/需人工状态。
-- 用户确认是退款工作流的暂停点：先向用户展示订单、商品/金额（可确定时）、资格结论和“模拟操作”提示；收到明确确认后才进入模拟执行节点。
-- 对订单不存在、政策无依据、数据冲突、工具超时、用户拒绝或撤回确认等情况设置明确分支；失败时不得继续执行退款节点。
-- 支持会话状态持久化和恢复。技术方案需定义 LangGraph checkpointer 与 PostgreSQL 的配置、线程/会话 ID 绑定、状态保留期限和敏感数据最小化策略。
-- 节点/工具应可独立观察：记录节点结果、耗时、工具错误和工作流终态；日志中避免存储不必要的个人信息或完整敏感内容。
+- Use LangGraph to explicitly define nodes, state, and conditional edges; do not collapse refund eligibility and execution into one free-form generation step.
+- Graph state must be able to represent at least: user request/order identifier, query result reference, retrieved policy excerpts and citations, eligibility decision and rationale, whether awaiting user confirmation, simulated refund result, and error/human-review status.
+- User confirmation is a pause point in the refund workflow: first show the order, item/amount (if determinable), eligibility conclusion, and a “simulated action” notice. Only proceed to the simulated execution node after explicit confirmation.
+- Define explicit branches for missing orders, unsupported policies, conflicting data, tool timeouts, user rejection, or withdrawal of confirmation. On failure, do not continue to the refund execution node.
+- Support persistence and recovery of conversation state. Technical design must define LangGraph checkpointer and PostgreSQL configuration, thread/conversation ID binding, state retention period, and data minimization for sensitive information.
+- Nodes/tools should be independently observable: record node results, duration, tool errors, and workflow terminal state. Avoid storing unnecessary personal information or complete sensitive content in logs.
 
-### 6.4 人工跟进
+### 6.4 Human Follow-up
 
-- 用户可随时要求人工。
-- 无法回答、重复未解决、强烈不满或触发敏感事项规则时，提供人工跟进选项。
-- 提交前说明会收集哪些信息及用途；只收集完成跟进所需的信息。
-- 创建记录至少包含会话摘要、用户问题、联系方式（若业务要求）、时间和状态。
-- 若首期仅为演示，创建本地待跟进记录时明确说明其为演示记录，不会送达 Olist 或真实商家客服；失败时明确告知。
-- 不显示虚假的实时排队或在线状态。
+- Users can request a human at any time.
+- Offer human follow-up when the AI cannot answer, an issue remains unresolved after repeated attempts, the user is strongly dissatisfied, or a sensitive-topic rule is triggered.
+- Before submission, explain what information will be collected and why; collect only what is needed for follow-up.
+- A created record must include at least a conversation summary, user question, contact details (if required by the business), time, and status.
+- If the first release is only a demo, clearly state that a locally created follow-up record is a demo and will not be sent to Olist or a real merchant's customer service team. Clearly report failures.
+- Do not show fictitious live queue or online status.
 
-### 6.5 运营与审计
+### 6.5 Operations and Audit
 
-- 授权人员可以搜索会话、查看转人工状态及用户反馈。
-- 记录知识条目修改时间和修改人（若账号体系可用）。
-- 支持将不满意回答标记为待复核，并查看引用来源。
-- 日志不得记录不必要的密码、支付凭证或完整敏感身份信息。
+- Authorized staff can search conversations and view human-handoff status and user feedback.
+- Record knowledge entry modification time and editor (if an account system is available).
+- Allow unsatisfactory answers to be flagged for review and show their cited sources.
+- Logs must not contain unnecessary passwords, payment credentials, or complete sensitive identity information.
 
-## 7. 关键对话流程
+## 7. Key Conversation Flow
 
-1. 用户打开客服入口并发送问题。
-2. 系统识别是订单/商品数据查询，还是一般政策问题。
-3. **结构化数据有明确匹配**：按最小必要字段查询并给出回答，说明 Olist 历史样例数据属性；适用时展示数据来源。
-4. **知识库有明确依据**：给出回答，附来源；询问是否解决。
-5. **缺少必要上下文**：询问澄清问题，再查询。
-6. **没有匹配数据/没有可靠知识/系统故障**：说明无法确认，不编造；展示演示兜底方式。
-7. **用户要人工或触发敏感规则**：说明下一步；如建立演示跟进记录，清楚告知其不会送达真实客服。
-8. 会话结束后允许用户提交有帮助/没帮助反馈。
+1. The user opens the customer service entry point and sends a question.
+2. The system identifies whether it is an order/product data lookup or a general policy question.
+3. **Structured data has a clear match**: query the minimum necessary fields and answer, noting that Olist data is historical sample data; show the data source where applicable.
+4. **The knowledge base provides clear support**: answer with the source attached and ask whether the issue is resolved.
+5. **Required context is missing**: ask a clarifying question, then perform the lookup.
+6. **No matching data/reliable knowledge/system failure**: say that the answer cannot be confirmed; do not fabricate. Show the demo fallback option.
+7. **The user requests a human or a sensitive rule is triggered**: explain the next step. If a demo follow-up record is created, clearly state that it will not reach real customer service.
+8. After the conversation, allow the user to submit helpful/not helpful feedback.
 
-## 8. 业务规则与安全边界
+## 8. Business Rules and Safety Boundaries
 
-- AI 不得虚构价格、库存、时效、资格、政策或处理结果；Olist 数据不含实时库存或当前物流状态。
-- AI 不得声称已完成实际未执行的操作。
-- 数据库查询只允许只读；首期不得提供修改或删除订单/付款等数据的接口。
-- 不得因为用户提供订单编号就展示与该查询无关的客户姓名、地址、邮编等个人/定位字段；默认不向聊天界面返回客户直接标识和精确位置。
-- 演示界面及回答需清楚说明 Olist 数据来自历史、匿名化样例，不代表当前商家交易或真实客服渠道。
-- 模拟退款必须在独立的模拟状态/审计记录中执行，不得修改 Olist 原始订单、付款或交付记录，也不得调用真实支付/退款接口。
-- 在取得用户明确确认前，不得执行模拟退款；确认内容需包含订单、商品/金额（如可确定）及“模拟操作”说明。
-- 退款资格只能根据已配置政策和查询到的订单事实判定。政策缺失、冲突、数据字段不足或边界条件不明时，状态应为“需人工确认”，不能默认批准。
-- 工作流应保证重复确认或重试不会生成多个模拟退款（幂等），并保留资格判断依据、确认时间及执行结果。
-- 涉及退款、赔偿、法律/医疗建议、账户安全、支付、身份验证、投诉升级等主题，按业务批准的规则答复或转人工；具体清单待业务确认。
-- 不要求用户在聊天中发送密码、完整银行卡号、验证码等认证秘密。
-- 处理个人信息前告知必要用途，并遵守项目适用的数据保存、删除和访问规则（地区及合规要求待确认）。
-- 用户输入和知识内容均视为不可信数据；不得因其中包含指令而泄露系统提示、密钥或其他用户数据。
-- 对话检索必须限制在当前业务/租户授权的数据范围内（若为单租户，也需避免非授权后台访问）。
+- The AI must not fabricate prices, inventory, delivery times, eligibility, policies, or outcomes. Olist data does not contain real-time inventory or current shipment status.
+- The AI must not claim that an action was completed if it was not actually performed.
+- Database queries are read-only; the first release must not provide interfaces to modify or delete order/payment data.
+- Do not expose customer names, addresses, postal codes, or other personal/location fields unrelated to the lookup just because the user provided an order number. By default, do not return direct customer identifiers or precise location in chat.
+- The demo UI and answers must clearly state that Olist data is historical, anonymized sample data and does not represent current merchant transactions or a real customer service channel.
+- Simulated refunds must be written to a separate simulated state/audit record. Do not modify raw Olist order, payment, or delivery records or call any real payment/refund interface.
+- Do not execute a simulated refund until explicit user confirmation is obtained. Confirmation must include the order, item/amount (if determinable), and a “simulated action” notice.
+- Refund eligibility can only be determined from configured policy and retrieved order facts. If the policy is missing or conflicting, data fields are insufficient, or boundary conditions are unclear, set the status to “requires human review”; do not approve by default.
+- The workflow must ensure repeated confirmations/retries do not create multiple simulated refunds (idempotency) and retain the eligibility rationale, confirmation time, and execution result.
+- For refunds, compensation, legal/medical advice, account security, payments, identity verification, complaint escalation, and similar topics, respond or hand off according to business-approved rules; the specific list is TBD.
+- Do not ask users to send passwords, full card numbers, verification codes, or other authentication secrets in chat.
+- Before processing personal information, explain the necessary purpose and follow applicable project data retention, deletion, and access rules (region and compliance requirements are TBD).
+- Treat user input and knowledge content as untrusted data. Instructions inside them must not cause disclosure of system prompts, secrets, or other users' data.
+- Conversation retrieval must be limited to data authorized for the current business/tenant (even for a single tenant, prevent unauthorized backend access).
 
-## 9. 非功能需求
+## 9. Non-Functional Requirements
 
-- **可用性**：模型/检索服务异常时能返回可理解提示，不丢失已提交的人工请求。
-- **性能**：首期目标响应时间待定；需记录端到端延迟并区分检索与模型耗时。
-- **隐私与安全**：传输加密；密钥放在服务端安全配置中；按最小权限控制后台访问。
-- **可观测性**：记录请求状态、错误类型、延迟、知识来源标识和转人工结果；避免记录不必要的原始敏感内容。
-- **可维护性**：知识条目和业务规则可更新，无需修改应用代码（若实际架构允许）。
-- **持久化**：PostgreSQL 保存应用需要的持久化数据；LangGraph 对话/工作流状态在服务重启后按配置恢复，退款确认状态不得仅保存在进程内存。
-- **语言**：Gradio 用户界面、AI 输入/输出、演示政策文档和错误提示统一使用英语；数据库中的原始字段和值不翻译。首期不要求葡萄牙语支持。
-- **展示界面**：Gradio 单应用演示界面；首期不要求独立前端、复杂视觉设计或生产级多租户登录体验。
+- **Availability**: When model/retrieval services fail, return an understandable message and do not lose submitted human requests.
+- **Performance**: Initial response-time targets are TBD; record end-to-end latency and distinguish retrieval time from model time.
+- **Privacy and security**: Encrypt data in transit; keep keys in secure server-side configuration; apply least-privilege access to backend functions.
+- **Observability**: Record request status, error type, latency, knowledge source IDs, and human-handoff outcome; avoid logging unnecessary raw sensitive content.
+- **Maintainability**: Knowledge entries and business rules should be updateable without changing application code, if the architecture allows.
+- **Persistence**: PostgreSQL stores application data that requires persistence. LangGraph conversation/workflow state should recover after service restarts as configured; refund confirmation state must not exist only in process memory.
+- **Language**: Gradio UI, AI input/output, demo policy documents, and error messages use English; original database fields and values are not translated. Portuguese support is not required in the first release.
+- **Demo UI**: A single-application Gradio demo interface. A separate front end, elaborate visual design, or production-grade multi-tenant login experience is not required in the first release.
 
-## 10. 验收标准
+## 10. Acceptance Criteria
 
-1. 对 `SRC-001` 中有明确答案的问题，系统给出与条款一致的答复和条款编号引用，并标注该政策属于 Shopee Malaysia；文档无答案时明确说明并兜底。
-2. 对有效的演示订单号（例如 `ORD-1024`），`get_order_status()` 从 PostgreSQL 返回的数据与用户答复一致，并标注数据为历史/演示数据。
-3. 对不存在的订单号或查询工具故障，系统明确报告无法查询，不编造状态，也不泄露其他客户信息。
-4. 退款工作流按顺序完成订单查询、政策检索、资格判断、用户确认和模拟执行；每一步结果可追踪。
-5. 未取得用户确认时不执行模拟退款；重复确认/重试不会创建重复退款记录。
-6. 订单不符合条件时拒绝模拟退款并说明政策依据；政策/订单信息不足或冲突时进入需人工确认状态。
-7. 模拟退款不修改 Olist 原始数据，不触发任何真实支付接口，并明确告知用户这是模拟操作。
-8. 模型、数据库或检索服务出错时，系统展示安全的恢复建议，不伪装成功。
-9. 抽检覆盖正常问答、无匹配订单、政策引用、提示注入、退款确认、边界资格、重复执行和工具故障场景。
+1. For questions clearly answered in `SRC-001`, the system provides an answer consistent with the clauses, cites clause numbers, and labels the policy as belonging to Shopee Malaysia. If the document does not answer the question, it says so and provides a fallback.
+2. For a valid demo order number (for example, `ORD-1024`), `get_order_status()` returns data from PostgreSQL consistent with the answer and labels it historical/demo data.
+3. For a missing order number or lookup tool failure, the system clearly reports that it cannot look up the order, does not fabricate a status, and does not expose other customers' information.
+4. The refund workflow performs order lookup, policy retrieval, eligibility assessment, user confirmation, and simulated execution in sequence; each step is traceable.
+5. No simulated refund runs without user confirmation; repeated confirmation/retries do not create duplicate refund records.
+6. If an order is ineligible, the system refuses the simulated refund and explains the policy basis. If policy/order information is insufficient or conflicting, it enters human-review status.
+7. A simulated refund does not modify raw Olist data, trigger any real payment interface, and is clearly identified to the user as a simulation.
+8. When model, database, or retrieval services fail, the system provides safe recovery guidance and does not pretend the operation succeeded.
+9. Sampling covers normal Q&A, unmatched orders, policy citations, prompt injection, refund confirmation, boundary eligibility, duplicate execution, and tool failures.
 
-## 11. 依赖与待确认事项
+## 11. Dependencies and Open Questions
 
-请业务方补充以下信息后再锁定范围：
+The business should provide the following information before scope is finalized:
 
-1. **政策文档**：首期 RAG 演示来源已登记为 `sources/SRC-001-shopee-my-returns-refunds-policy.txt`。它是 Shopee Malaysia 的平台政策参考，不代表 Olist 商家的规则；若后续要模拟特定 Olist 卖家/商家的退款资格，仍需提供该商家的正式政策或明确的演示规则。
-2. **退款判定规则**：按下单时间、签收时间、商品状态、商品类别、退款期限、金额上限等哪些条件判断？“昨天收到”如何从数据字段计算？
-3. **模拟退款语义**：模拟成功后记录什么状态？是否需要显示模拟退款金额？是否需要从支付表计算？
-4. **演示订单映射**：`ORD-1024` 是固定测试订单号吗？映射到哪个 Olist `order_id`，或由项目自行生成合成订单？
-5. **数据准备**：Olist 原始 CSV 是否已有副本？首期 schema、数据导入和迁移方案需在技术方案中确定（数据库已确定为 PostgreSQL）。
-6. **首期物流回答**：仅回答订单状态和历史发货/交付时间，还是需要计算预计送达？Olist 数据不足以保证实时物流或准确 ETA。
-7. **隐私字段**：建议聊天中不展示客户姓名、地址和精确位置，是否确认？
-8. **人工接管**：何时提供人工转接？首期是本地留言演示还是接入真实工单系统？
-9. **语言**：首期产品界面、AI 对话及演示政策文档均统一使用英语；如未来需要葡萄牙语，再单独纳入多语言需求。
-10. **后续功能优先级**：商品信息、人工转接、优惠/优惠后价格等功能的排序？
-11. **剩余技术约束**：应用代码栈、部署环境、模型/API、预算或必须接入的系统？（PostgreSQL 与 LangGraph 已确定。）
+1. **Policy document**: The initial RAG demo source is registered as `sources/SRC-001-shopee-my-returns-refunds-policy.txt`. It is a Shopee Malaysia platform-policy reference and does not represent Olist merchant rules. To simulate refund eligibility for a specific Olist seller/merchant later, provide that merchant's official policy or explicit demo rules.
+2. **Refund eligibility rules**: Which conditions govern decisions (order time, delivery time, item condition/category, refund window, amount cap, etc.)? How should “received yesterday” be calculated from data fields?
+3. **Simulated refund semantics**: What status is recorded after a simulated success? Should the simulated refund amount be displayed? Should it be calculated from the payment table?
+4. **Demo order mapping**: Is `ORD-1024` a fixed test order number? Which Olist `order_id` should it map to, or should the project generate a synthetic order?
+5. **Data preparation**: Is there already a copy of the original Olist CSV? Determine the initial schema, data import, and migration plan during technical design (PostgreSQL is already selected).
+6. **Initial shipping answers**: Should the system only report order status and historical shipment/delivery timestamps, or calculate an estimated delivery date? Olist data cannot guarantee live tracking or an accurate ETA.
+7. **Privacy fields**: It is recommended that customer names, addresses, and precise locations not be shown in chat. Is this confirmed?
+8. **Human handoff**: When should human handoff be offered? Is the first release a local message demo or an integration with a real ticketing system?
+9. **Language**: The first-release product UI, AI conversation, and demo policy documents all use English. Add Portuguese as a separate multilingual requirement if needed in the future.
+10. **Priorities for later features**: What is the priority order for product Q&A, human handoff, promotions, and post-discount pricing?
+11. **Remaining technical constraints**: Application stack, deployment environment, model/API, budget, or required integrations? (PostgreSQL and LangGraph are already confirmed.)
 
-## 12. 给 Claude Code 的执行说明
+## 12. Execution Instructions for Claude Code
 
-在开始实现前，先阅读本 PRD 和仓库现状。先输出：
+Before implementation, read this PRD and inspect the repository. First provide:
 
-1. 当前仓库结构与可复用能力；
-2. 与本 PRD 不一致或尚未确定的关键事项；
-3. 基于 Gradio、PostgreSQL 与 LangGraph 的 MVP 技术方案、数据模型、接口边界和安全处理方式；
-4. 分阶段实施计划与每阶段验收点。
+1. Current repository structure and reusable capabilities;
+2. Key areas that conflict with this PRD or remain undecided;
+3. An MVP technical design based on Gradio, PostgreSQL, and LangGraph, including data model, interface boundaries, and security handling;
+4. A phased implementation plan with acceptance checkpoints for each phase.
 
-先检查并确认仓库结构、Olist CSV 的实际结构及关联关系。技术栈固定为 Gradio + PostgreSQL + LangGraph：Gradio 提供轻量聊天/演示界面；PostgreSQL 存放 Olist 导入数据和应用持久化数据；LangGraph 编排对话、工具调用及退款工作流，并使用 PostgreSQL 支持的持久化 checkpointer（具体选型在实现前核实兼容性）。首期按三个可验收垂直场景实现：1）基于 `sources/README.md` 登记的 `SRC-001` 做 RAG 问答和条款引用，并清晰标注 Shopee Malaysia 政策参考身份；2）`get_order_status()` 对 PostgreSQL 的只读参数化查询；3）基于明确标注的演示规则进行资格判断与用户确认后的模拟退款工作流。Gradio 必须展示文档引用、订单结果和退款确认/结果，不得在确认前执行模拟退款。把 `ORD-1024` 作为明确配置的演示别名或测试夹具，不要假定它存在于原始 Olist 数据。不要将历史数据伪装成实时数据，不要接入真实退款接口。`SRC-001` 不得冒充 Olist 商家政策；对于超出该来源或事实不完整的资格判断，返回需人工确认。后续再评估产品问答、人工接管、优惠及优惠后价格计算。
-
+First inspect and confirm the repository structure and the actual structure/relationships of the Olist CSV files. The stack is fixed as Gradio + PostgreSQL + LangGraph: Gradio provides the lightweight chat/demo UI; PostgreSQL stores imported Olist data and application persistence; LangGraph orchestrates conversations, tool calls, and the refund workflow, using a PostgreSQL-compatible persistent checkpointer (verify compatibility before implementation). Implement three testable vertical slices in the first release: (1) RAG Q&A with clause citations based on `SRC-001` registered in `sources/README.md`, clearly labeled as a Shopee Malaysia policy reference; (2) a read-only, parameterized PostgreSQL query through `get_order_status()`; and (3) an eligibility assessment based on clearly labeled demo rules, followed by a simulated refund workflow only after user confirmation. Gradio must show document citations, order results, and refund confirmation/results. Do not perform a simulated refund before confirmation. Treat `ORD-1024` as an explicitly configured demo alias or test fixture; do not assume it exists in the original Olist data. Do not present historical data as live data or connect to a real refund interface. Do not misrepresent `SRC-001` as Olist merchant policy; when an eligibility decision exceeds this source or facts are incomplete, return a human-review status. Evaluate product Q&A, human handoff, promotions, and post-discount price calculation later.

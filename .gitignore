@@ -21,3 +21,8 @@ Thumbs.db
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# for claude
+PRD.md
+CLAUDE.md
+plans/
