@@ -14,6 +14,7 @@ from ai_service.agent.router import make_llm_classifier
 from ai_service.config import get_settings
 from ai_service.db.engine import get_app_engine
 from ai_service.logging import configure_logging
+from ai_service.ops.tracing import flush_langfuse, langfuse_callbacks
 from ai_service.ui.handlers import (
     make_feedback_handler,
     make_ops_handler,
@@ -50,7 +51,10 @@ def build_runtime_graph():
 def create_app(graph=None) -> gr.Blocks:
     settings = get_settings()
     graph = graph or build_runtime_graph()
-    submit = make_submit_handler(graph)
+    callbacks = langfuse_callbacks(settings)  # [] when Langfuse is not configured
+    if callbacks:
+        atexit.register(flush_langfuse)
+    submit = make_submit_handler(graph, callbacks)
 
     with gr.Blocks(title="Olist Demo Store — AI Customer Service") as demo:
         gr.Markdown(HEADER_MD)
@@ -100,8 +104,10 @@ def create_app(graph=None) -> gr.Blocks:
 
         resume_inputs = [chatbot, thread_id, pending]
         resume_outputs = [chatbot, sources, confirm_row, pending]
-        confirm_btn.click(make_resume_handler(graph, confirmed=True), resume_inputs, resume_outputs)
-        cancel_btn.click(make_resume_handler(graph, confirmed=False), resume_inputs, resume_outputs)
+        confirm = make_resume_handler(graph, confirmed=True, callbacks=callbacks)
+        cancel = make_resume_handler(graph, confirmed=False, callbacks=callbacks)
+        confirm_btn.click(confirm, resume_inputs, resume_outputs)
+        cancel_btn.click(cancel, resume_inputs, resume_outputs)
 
         thumbs_up.click(make_feedback_handler("up"), inputs=[thread_id], outputs=[feedback_ack])
         thumbs_down.click(make_feedback_handler("down"), inputs=[thread_id], outputs=[feedback_ack])

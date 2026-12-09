@@ -22,6 +22,17 @@ HUMAN_RE = re.compile(
 REFUND_RE = re.compile(
     r"\b(refund|money back|return (this|these|the|my|it)|send (it|this|them) back)\b", re.I
 )
+# A refund keyword alone is NOT enough to short-circuit: "who decides whether my
+# refund is approved?" is a policy question. The shortcut fires only for an
+# unambiguous request (a request phrase shortly before the refund term, or an
+# explicit order reference); everything else goes to the LLM classifier.
+REFUND_REQUEST_RE = re.compile(
+    r"\b(?:i\s+(?:want|need|would\s+like|demand)|i'd\s+like|give\s+me|get\s+me|start|requesting"
+    r"|(?:can|could)\s+you\s+(?:refund|process|start))\b[^.?!]{0,25}\b(?:refund|money\s+back|return)"
+    r"|\brefund\s+(?:me|it|this|my\s+order|my\s+money)\b"
+    r"|\bplease\s+refund\b|\brefund\b[^.?!]{0,30}\bplease\b",
+    re.I,
+)
 ORDER_STATUS_RE = re.compile(
     r"\b(where|track|tracking|status|shipped|shipping|deliver|delivered|delivery|arrive|arrived"
     r"|package|parcel)\b",
@@ -47,7 +58,7 @@ def extract_order_reference(message: str) -> str | None:
 def heuristic_route(message: str) -> Intent | None:
     if HUMAN_RE.search(message):
         return "human"
-    if REFUND_RE.search(message):
+    if REFUND_RE.search(message) and (extract_order_reference(message) or REFUND_REQUEST_RE.search(message)):
         return "refund"
     if extract_order_reference(message) and ORDER_STATUS_RE.search(message):
         return "order_status"

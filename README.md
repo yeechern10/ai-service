@@ -71,7 +71,15 @@ Module boundaries (`src/ai_service/`): `agent/` (graph, nodes, prompts, guardrai
 
 ## Evaluation
 
-27 labeled cases across all slices, run against the **real** DeepSeek + Postgres with deterministic assertions (no LLM judge): `uv run python scripts/run_eval.py --write-docs` → [docs/eval-results.md](docs/eval-results.md). Latest: **27/27**.
+Three layers, cheapest first:
+
+1. **Retrieval metrics** (no LLM, ~5 s): 26 positive queries labeled with their gold SRC-001 clauses + 6 off-doc negatives ([evals/retrieval.jsonl](evals/retrieval.jsonl)). Reports hit@k / precision@k / recall@k / MRR at the production `top_k` + threshold, the gate's false-fallback vs false-answer rates, and a `top_k × threshold` sweep with a recommendation against an explicit objective (default: zero false answers, then best coverage). Relevance is clause-level and de-duplicated, so a clause split into several chunks can't inflate scores.
+   `uv run python scripts/run_retrieval_eval.py --write-docs` → [docs/retrieval-eval.md](docs/retrieval-eval.md)
+2. **Answer quality** (~1 min, ~2 DeepSeek calls/case): the real graph answers each query. Deterministic citation checks (cited clauses must have been retrieved; a gold clause must be cited) plus a DeepSeek **LLM-as-judge** grading faithfulness / answer relevance / context relevance (1–5). The judge is **calibrated** against 11 hand-labeled answers, including deliberately unfaithful ones ([evals/judge_calibration.jsonl](evals/judge_calibration.jsonl)). Scoring is route-aware: answer metrics only apply to queries the router sends to `policy_qa`.
+   `uv run python scripts/run_answer_eval.py --calibrate --write-docs` → [docs/answer-eval.md](docs/answer-eval.md)
+3. **End-to-end behaviour**: 27 labeled cases across all slices with deterministic substring/state/DB assertions: `uv run python scripts/run_eval.py --write-docs` → [docs/eval-results.md](docs/eval-results.md). Latest: **27/27**.
+
+**Langfuse (optional):** set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` to trace the Gradio app and all three eval scripts (one Langfuse session per chat thread). Layers 1–2 run as Langfuse **experiments** on a dataset mirror of `evals/retrieval.jsonl`, with per-item scores, run-level averages, and run metadata: `rag_strategy` (currently `naive rag`: one dense query → pgvector cosine top-k → similarity gate), `chunk_strategy` (`clause-level chunk`), `top_k`, `similarity_threshold`, `embedding_model`, dataset hash and git sha. Runs at different settings can then be compared side by side, e.g. `RETRIEVAL_TOP_K=3 uv run python scripts/run_retrieval_eval.py`. In the Langfuse UI each eval has its own dataset: **Datasets → `rag-retrieval-src001`** holds the retrieval runs (scores prefixed `retrieval/`, e.g. `retrieval/hit@5`, `retrieval/avg_mrr`) and **`rag-answer-src001`** the answer runs (`answer/faithfulness`, …).
 
 ## Setup
 
@@ -90,4 +98,4 @@ Try: *"Can I return an item that arrived damaged?"* · *"Has ORD-1024 shipped?"*
 
 ## Limitations & roadmap
 
-Known limits: single demo policy doc (Malaysia-specific clauses applied to a Brazilian dataset are labeled simulation); Shopee Guarantee Period is undefined in SRC-001 so the return window is a demo assumption; geolocation CSV skipped; Gradio 5 pinned (v6 upgrade pending); ops gate is a single token, not RBAC. Roadmap: BGE-M3 embeddings switch (`EMBEDDING_MODEL`), hybrid BM25+vector retrieval, item-level refunds, LangSmith tracing export, Portuguese language support.
+Known limits: single demo policy doc (Malaysia-specific clauses applied to a Brazilian dataset are labeled simulation); Shopee Guarantee Period is undefined in SRC-001 so the return window is a demo assumption; geolocation CSV skipped; Gradio 5 pinned (v6 upgrade pending); ops gate is a single token, not RBAC. Roadmap: BGE-M3 embeddings switch (`EMBEDDING_MODEL`), hybrid BM25+vector retrieval (benchmark it against the naive-RAG retrieval eval baseline), item-level refunds, Portuguese language support.

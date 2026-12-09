@@ -1,6 +1,6 @@
 # Offline eval results
 
-Run: 2026-12-09 03:18 UTC · 27 cases · 37s · real DeepSeek + real Postgres · deterministic substring/state/DB assertions (no LLM judge)
+Run: 2026-12-09 11:54 UTC · 27 cases · 36s · real DeepSeek + real Postgres · deterministic substring/state/DB assertions (no LLM judge)
 
 | Slice | Pass | Total |
 |---|---|---|

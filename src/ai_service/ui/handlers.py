@@ -16,6 +16,7 @@ from langgraph.types import Command
 
 from ai_service.logging import get_logger
 from ai_service.ops import events as ops_events
+from ai_service.ops.tracing import run_config
 from ai_service.services import feedback as feedback_service
 
 log = get_logger("ui")
@@ -49,7 +50,7 @@ def render_sources(panel: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def make_submit_handler(graph):
+def make_submit_handler(graph, callbacks=()):
     def submit(message: str, history: list[dict], thread_id: str, pending: bool):
         message = (message or "").strip()
         if not message:
@@ -60,7 +61,7 @@ def make_submit_handler(graph):
         try:
             result = graph.invoke(
                 {"messages": [HumanMessage(content=message)]},
-                config={"configurable": {"thread_id": thread_id}},
+                config=run_config(thread_id, callbacks),
             )
             if "__interrupt__" in result:  # refund confirmation pause point
                 payload = result["__interrupt__"][0].value
@@ -90,14 +91,14 @@ def make_submit_handler(graph):
     return submit
 
 
-def make_resume_handler(graph, *, confirmed: bool):
+def make_resume_handler(graph, *, confirmed: bool, callbacks=()):
     def resume(history: list[dict], thread_id: str, pending: bool):
         if not pending:
             return history, "", gr.Row(visible=False), False
         try:
             result = graph.invoke(
                 Command(resume={"confirmed": confirmed}),
-                config={"configurable": {"thread_id": thread_id}},
+                config=run_config(thread_id, callbacks),
             )
             reply = _last_ai_text(result)
             sources = render_sources(result.get("sources_panel") or [])
