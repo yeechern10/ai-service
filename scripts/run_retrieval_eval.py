@@ -26,6 +26,7 @@ from sqlalchemy import text
 from ai_service.config import get_settings
 from ai_service.db.engine import make_owner_engine
 from ai_service.evals.dataset import (
+    GOLD_DOC_IDS,
     RETRIEVAL_DATASET,
     content_hash,
     git_sha,
@@ -78,7 +79,7 @@ def fmt(v) -> str:
 def run_local(cases: list[dict], k: int) -> dict[str, QueryResult]:
     results = {}
     for case in cases:
-        chunks = rank_chunks(case["query"], k=k)
+        chunks = rank_chunks(case["query"], k=k, doc_ids=GOLD_DOC_IDS)
         results[case["id"]] = to_result(case, [(c.clause_no, round(c.score, 4)) for c in chunks])
     return results
 
@@ -94,7 +95,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
         with lf.start_as_current_observation(
             name="retrieve_policy", as_type="retriever", input={"query": query, "k": k}
         ) as span:
-            chunks = rank_chunks(query, k=k)
+            chunks = rank_chunks(query, k=k, doc_ids=GOLD_DOC_IDS)
             ranked = [(c.clause_no, round(c.score, 4)) for c in chunks]
             served = gate(ranked, top_k, thr)
             span.update(

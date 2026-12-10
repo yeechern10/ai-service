@@ -4,7 +4,10 @@ One graph, intent-routed. Every external dependency is injected so tests can
 substitute fakes (no LLM/DB needed for graph unit tests):
 
     build_graph(llm=..., classifier=..., reason_classifier=..., retriever=...,
-                order_tools=..., checkpointer=...)
+                refund_retriever=..., order_tools=..., checkpointer=...)
+
+`retriever` (policy Q&A) searches every registered policy; `refund_retriever`
+is limited to the refunds policy SRC-001, the only basis of the refund workflow.
 
 Topology:
 
@@ -49,7 +52,7 @@ from ai_service.agent.nodes.routing import (
     route_after_router,
 )
 from ai_service.agent.state import AgentState
-from ai_service.rag.retriever import search_policy
+from ai_service.rag.retriever import search_policy, search_refund_policy
 from ai_service.tools.orders import get_order_status, list_my_orders
 from ai_service.tools.policy import search_policy as search_policy_tool
 
@@ -63,6 +66,7 @@ def build_graph(
     reason_classifier=None,
     checkpointer: BaseCheckpointSaver | None = None,
     retriever=search_policy,
+    refund_retriever=search_refund_policy,
     order_tools=None,
     refund_order_lookup=None,
     refund_executor=None,
@@ -82,7 +86,7 @@ def build_graph(
     # refund workflow
     builder.add_node("refund_collect", make_refund_collect_node(reason_classifier, llm=llm))
     builder.add_node("refund_order_lookup", make_refund_order_lookup_node(refund_order_lookup))
-    builder.add_node("refund_policy_retrieve", make_refund_policy_retrieve_node(retriever))
+    builder.add_node("refund_policy_retrieve", make_refund_policy_retrieve_node(refund_retriever))
     builder.add_node("refund_eligibility", make_refund_eligibility_node(dataset_now_fn=refund_dataset_now))
     builder.add_node("refund_confirm", refund_confirm)
     builder.add_node("refund_execute", make_refund_execute_node(refund_executor))

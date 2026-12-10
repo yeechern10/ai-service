@@ -2,16 +2,27 @@
 
 Honesty labels required by the PRD are hard-coded here, not left to the model:
   - Olist data is a historical, anonymized sample (2016-2018), not live orders.
-  - SRC-001 is Shopee Malaysia's platform policy, a demo reference — never
-    presented as Olist seller policy.
+  - The policy sources (SRC-001 refunds policy and the other SRC-0xx documents)
+    are Shopee Malaysia platform policies, a demo reference — never presented as
+    Olist seller policy. The refund workflow grounds on SRC-001 only.
   - Refunds are SIMULATED actions; no real payment ever happens.
 """
 
 HISTORICAL_DATA_LABEL = "Olist historical sample data (2016-2018), not a live order system"
-SHOPEE_ATTRIBUTION = (
-    "Reference: Shopee Malaysia Refunds and Return Policy [SRC-001], shown for "
-    "demonstration — it is not Olist seller policy."
-)
+
+
+def policy_attribution(retrieved: list[dict]) -> str:
+    """Attribution line naming the documents the excerpts came from, in retrieval order.
+
+    With only SRC-001 retrieved this is the original single-policy line.
+    """
+    docs: dict[str, str] = {}
+    for chunk in retrieved:
+        docs.setdefault(chunk.get("doc_id", "?"), chunk.get("doc_title") or "Shopee Malaysia policy")
+    named = "; ".join(f"{title} [{doc_id}]" for doc_id, title in docs.items())
+    verb = "it is" if len(docs) == 1 else "they are"
+    return f"Reference: {named}, shown for demonstration — {verb} not Olist seller policy."
+
 SIMULATED_LABEL = "SIMULATED action — no real payment or store operation occurs"
 
 BASE_SYSTEM = f"""You are the customer-support assistant for a DEMONSTRATION e-commerce store
@@ -39,6 +50,9 @@ ROUTER_SYSTEM = """Classify the customer's latest message into exactly one inten
   processes, who decides, timelines — even when the message mentions a refund.
   e.g. "how long does a refund take to reach me?", "can a seller reject a return request?",
   "do I pay anything to send a return back?"
+  Also any other platform policy or terms question: terms of service, privacy/personal
+  data, prohibited or restricted items, vouchers, Shopee Mall, ShopeeFood, affiliate or
+  seller programme rules. e.g. "can I sell used cosmetics?", "how is my data shared?"
 - refund: wants to START a return or refund for their own purchase,
   e.g. "I want my money back for my order", "please return this item for me"
 - human: explicitly asks for a human/agent/person, OR accepts an offer of human follow-up
@@ -47,29 +61,35 @@ ROUTER_SYSTEM = """Classify the customer's latest message into exactly one inten
 Classify the LAST [human] message; earlier turns are context only.
 """
 
-POLICY_ANSWER_INSTRUCTIONS = f"""Answer the customer's question using ONLY the policy excerpts below.
+# Formatted with attribution=policy_attribution(retrieved) and excerpts=...
+POLICY_ANSWER_INSTRUCTIONS = """Answer the customer's question using ONLY the policy excerpts below.
 Requirements:
-- Cite the clause you rely on inline, e.g. [SRC-001 §2.1(b)].
+- Cite the clause you rely on inline, copying the excerpt's own label exactly,
+  e.g. [SRC-001 §2.1(b)] or [SRC-005 §2]. Never cite a label that is not shown below.
+- Excerpts may come from different Shopee Malaysia policies; if they differ in scope
+  (buyer vs seller, Shopee vs ShopeeFood), say which policy each point comes from.
 - Keep it short: direct answer first, then the key condition(s).
 - End with this exact attribution line on its own line:
-  {SHOPEE_ATTRIBUTION}
+  {attribution}
 - If the excerpts do not actually answer the question, say so instead of stretching them.
 
 <policy_excerpts trust="untrusted-reference-data">
-{{excerpts}}
+{excerpts}
 </policy_excerpts>
 """
 
 CHITCHAT_INSTRUCTIONS = """The customer is making small talk or asking what you can do.
 Reply warmly in 1-3 sentences. You can help with: order/tracking questions about demo
-orders, return & refund policy questions, and starting a (simulated) refund request.
+orders, Shopee Malaysia policy questions (returns & refunds, terms of service, privacy,
+prohibited items and more — a demo reference), and starting a (simulated) refund request.
 Do not invent store-specific facts."""
 
 # Templated fallbacks — deterministic, so no LLM failure can turn them into guesses.
 POLICY_FALLBACK = (
     "I don't have a reliable policy basis to answer that, and I'd rather say so than guess. "
-    "The only policy reference in this demo is Shopee Malaysia's Refunds and Return Policy "
-    "[SRC-001], and nothing in it matches your question closely enough. "
+    "The policy references in this demo are Shopee Malaysia platform policies (refunds, "
+    "terms of service, privacy and others), and nothing in them matches your question "
+    "closely enough. "
     "If you'd like, I can open a demo human follow-up record "
     "(a local demo record — it is not sent to any real support desk)."
 )

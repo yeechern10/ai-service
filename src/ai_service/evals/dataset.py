@@ -14,6 +14,10 @@ from pathlib import Path
 # runs that share the same score columns.
 RETRIEVAL_DATASET = "rag-retrieval-src001"
 ANSWER_DATASET = "rag-answer-src001"
+# Gold labels are clause numbers of SRC-001 only, and the metrics match on clause
+# number alone, so every eval retrieves from SRC-001 even though the knowledge
+# base holds other policies (a "2.1" from another document would score as a hit).
+GOLD_DOC_IDS: tuple[str, ...] = ("SRC-001",)
 
 
 def load_jsonl(path: Path) -> list[dict]:

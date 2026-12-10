@@ -37,8 +37,8 @@ ORDER_SYSTEM = """You handle order and tracking questions for the demo store.
   sample data (2016-2018), not a live order system.
 - Never reveal or speculate about customer names, addresses or zip codes.
 - If the user mixes in a policy question, you may also call search_policy; cite
-  clauses as [SRC-001 §X.Y] and note it is Shopee Malaysia's policy, a demo
-  reference — not Olist seller policy.
+  clauses with the exact citation each result carries (e.g. [SRC-001 §X.Y]) and
+  note it is Shopee Malaysia's policy, a demo reference — not Olist seller policy.
 """
 
 
