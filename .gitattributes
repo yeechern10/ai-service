@@ -1,0 +1,2 @@
+# diagram-design reads this marker strictly; a CRLF ending makes it invalid.
+.diagram-design text eol=lf
