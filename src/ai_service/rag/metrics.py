@@ -9,8 +9,10 @@ Conventions (see plans/rag-eval-langfuse-judge.md §6-7):
   over UNIQUE clauses represented in those top-k chunks, so several chunks of one
   clause cannot inflate precision or recall. Rank positions (for MRR) are the
   original chunk positions.
-- The similarity gate keeps chunks with score >= threshold. Because the ranking
-  is score-descending, the gated list is a prefix of the ranking.
+- Scores are cosine similarity; the ranking order is the retriever's (cosine
+  order for naive RAG, RRF order for hybrid RAG, so scores need not descend).
+  Gate modes mirror the retriever: "per_chunk" keeps top_k chunks with
+  score >= threshold; "query" keeps the whole top_k if any score >= threshold.
 - Per-query metrics are macro-averaged over positive queries. Gate rates:
   false_fallback_rate = positives with nothing passing the gate;
   false_answer_rate   = negatives with at least one chunk passing the gate
@@ -20,10 +22,13 @@ Conventions (see plans/rag-eval-langfuse-judge.md §6-7):
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from statistics import mean
+from typing import Literal
 
 Ranked = Sequence[tuple[str | None, float]]  # (clause_no, score), best first
 
 REPORT_KS = (1, 3, 5)
+
+GateMode = Literal["per_chunk", "query"]
 
 
 @dataclass(frozen=True)
@@ -44,9 +49,14 @@ def is_relevant(clause_no: str | None, gold: Iterable[str]) -> bool:
     return any(clause_matches(clause_no, g) for g in gold)
 
 
-def gate(ranked: Ranked, top_k: int, threshold: float) -> list[tuple[str | None, float]]:
-    """What the production retriever returns: top_k, then score >= threshold."""
-    return [(c, s) for c, s in list(ranked)[:top_k] if s >= threshold]
+def gate(
+    ranked: Ranked, top_k: int, threshold: float, mode: GateMode = "per_chunk"
+) -> list[tuple[str | None, float]]:
+    """What the production retriever returns (see retriever.apply_gate)."""
+    top = list(ranked)[:top_k]
+    if mode == "query":
+        return top if any(s >= threshold for _, s in top) else []
+    return [(c, s) for c, s in top if s >= threshold]
 
 
 def _unique_clauses(ranked: Ranked, k: int) -> list[str | None]:
@@ -84,10 +94,16 @@ def reciprocal_rank(ranked: Ranked, gold: Sequence[str]) -> float:
     return 0.0
 
 
-def item_metrics(r: QueryResult, top_k: int, threshold: float, ks: Sequence[int] = REPORT_KS) -> dict:
+def item_metrics(
+    r: QueryResult,
+    top_k: int,
+    threshold: float,
+    ks: Sequence[int] = REPORT_KS,
+    gate_mode: GateMode = "per_chunk",
+) -> dict:
     """Per-query metrics at a production setting (gate applied)."""
-    served = gate(r.ranked, top_k, threshold)
-    out: dict = {"gate_passed": bool(served), "top1_score": r.ranked[0][1] if r.ranked else None}
+    served = gate(r.ranked, top_k, threshold, gate_mode)
+    out: dict = {"gate_passed": bool(served), "top1_score": _best(r.ranked, top_k)}
     if r.kind == "negative":
         out["correct_gate"] = not served
         return out
@@ -100,18 +116,27 @@ def item_metrics(r: QueryResult, top_k: int, threshold: float, ks: Sequence[int]
     return out
 
 
+def _best(ranked: Ranked, top_k: int) -> float | None:
+    """Best cosine in the top_k (== rank-1 score for naive RAG; the gate's input for hybrid)."""
+    return max((s for _, s in list(ranked)[:top_k]), default=None)
+
+
 def _mean(values: list[float]) -> float | None:
     return mean(values) if values else None
 
 
 def evaluate_at(
-    results: Sequence[QueryResult], top_k: int, threshold: float, ks: Sequence[int] = REPORT_KS
+    results: Sequence[QueryResult],
+    top_k: int,
+    threshold: float,
+    ks: Sequence[int] = REPORT_KS,
+    gate_mode: GateMode = "per_chunk",
 ) -> dict:
     """Macro aggregates at one (top_k, threshold) setting."""
     pos = [r for r in results if r.kind == "positive"]
     neg = [r for r in results if r.kind == "negative"]
-    pos_m = [item_metrics(r, top_k, threshold, ks) for r in pos]
-    neg_m = [item_metrics(r, top_k, threshold, ks) for r in neg]
+    pos_m = [item_metrics(r, top_k, threshold, ks, gate_mode) for r in pos]
+    neg_m = [item_metrics(r, top_k, threshold, ks, gate_mode) for r in neg]
     agg: dict = {"top_k": top_k, "threshold": threshold, "n_positive": len(pos), "n_negative": len(neg)}
     for k in ks:
         for name in ("hit", "precision", "recall"):
@@ -119,17 +144,22 @@ def evaluate_at(
     agg["mrr"] = _mean([m["rr"] for m in pos_m])
     agg["false_fallback_rate"] = _mean([0.0 if m["gate_passed"] else 1.0 for m in pos_m])
     agg["false_answer_rate"] = _mean([1.0 if m["gate_passed"] else 0.0 for m in neg_m])
-    agg["mean_top1_positive"] = _mean([r.ranked[0][1] for r in pos if r.ranked])
-    agg["mean_top1_negative"] = _mean([r.ranked[0][1] for r in neg if r.ranked])
+    agg["mean_top1_positive"] = _mean([_best(r.ranked, top_k) for r in pos if r.ranked])
+    agg["mean_top1_negative"] = _mean([_best(r.ranked, top_k) for r in neg if r.ranked])
     return agg
 
 
-def sweep(results: Sequence[QueryResult], ks: Sequence[int], thresholds: Sequence[float]) -> list[dict]:
+def sweep(
+    results: Sequence[QueryResult],
+    ks: Sequence[int],
+    thresholds: Sequence[float],
+    gate_mode: GateMode = "per_chunk",
+) -> list[dict]:
     """Grid of (top_k, threshold) settings: hit/precision/recall at that top_k, MRR, gate rates."""
     rows = []
     for k in ks:
         for t in thresholds:
-            agg = evaluate_at(results, k, t, ks=(k,))
+            agg = evaluate_at(results, k, t, ks=(k,), gate_mode=gate_mode)
             rows.append(
                 {
                     "top_k": k,

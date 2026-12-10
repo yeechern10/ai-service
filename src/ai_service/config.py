@@ -1,9 +1,10 @@
 """Central configuration: every env var in one typed place (pydantic-settings)."""
 
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import quote_plus
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,10 +34,26 @@ class Settings(BaseSettings):
     # Credibility gate, tuned on evals/dataset.jsonl: on-doc queries score
     # 0.57-0.75, off-doc ~0.54, nonsense ~0.34.
     similarity_threshold: float = 0.55
-    # Labels recorded with every eval run so Langfuse runs are comparable across
-    # strategy changes. Current pipeline: single dense query embedding → pgvector
-    # cosine top-k → similarity gate (no hybrid / rerank / query rewrite).
-    rag_strategy: str = "naive rag"
+    # Retrieval strategy, also recorded with every eval run so Langfuse runs are
+    # comparable across strategy changes.
+    #   "naive rag":  dense query embedding -> pgvector cosine top-k -> gate.
+    #   "hybrid rag": in-process Okapi BM25 + pgvector, fused with Reciprocal Rank
+    #                 Fusion; every chunk keeps its cosine score for the gate.
+    # Naive is the default: on evals/retrieval.jsonl no hybrid weighting beat it
+    # (paraphrased queries, BM25 suffers vocabulary mismatch). Hybrid is opt-in.
+    rag_strategy: Literal["naive rag", "hybrid rag"] = "naive rag"
+    # Hybrid-only cutoff mode (naive always uses per_chunk):
+    #   per_chunk: fused order, each served chunk needs cosine >= threshold.
+    #   query:     serve the whole fused top_k if its best cosine >= threshold.
+    hybrid_gate: Literal["per_chunk", "query"] = "per_chunk"
+    hybrid_candidates: int = 20  # depth of each ranked list before fusion
+    rrf_k: int = 60
+    # Weighted RRF: score = w_vec / (rrf_k + vec_rank) + w_bm25 / (rrf_k + bm25_rank).
+    # 1.0 / 1.0 is plain RRF; raise the vector weight to lean on semantics.
+    rrf_vector_weight: float = Field(default=1.0, ge=0)
+    rrf_bm25_weight: float = Field(default=1.0, ge=0)
+    bm25_k1: float = 1.5
+    bm25_b: float = 0.75
     chunk_strategy: str = "clause-level chunk"  # lettered items (2.1(a)...) split into own chunks
 
     # Langfuse tracing (optional — disabled unless all three are set)
@@ -64,6 +81,11 @@ class Settings(BaseSettings):
         if search_path:
             dsn += f"?options=-c%20search_path%3D{search_path}"
         return dsn
+
+    @property
+    def gate_mode(self) -> Literal["per_chunk", "query"]:
+        """Effective similarity-gate mode for the configured strategy."""
+        return self.hybrid_gate if self.rag_strategy == "hybrid rag" else "per_chunk"
 
     @property
     def langfuse_enabled(self) -> bool:

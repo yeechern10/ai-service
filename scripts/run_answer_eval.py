@@ -35,6 +35,8 @@ from ai_service.evals.dataset import (
     content_hash,
     git_sha,
     load_jsonl,
+    retrieval_params,
+    strategy_label,
     sync_langfuse_dataset,
 )
 from ai_service.evals.judge import (
@@ -317,11 +319,7 @@ def main() -> int:
     lf = None if args.no_langfuse else get_langfuse(s)
     callbacks = langfuse_callbacks(s) if lf is not None else []
     run_meta = {
-        "rag_strategy": s.rag_strategy,
-        "chunk_strategy": s.chunk_strategy,
-        "top_k": str(s.retrieval_top_k),
-        "similarity_threshold": str(s.similarity_threshold),
-        "embedding_model": s.embedding_model,
+        **retrieval_params(s),
         "answer_model": s.deepseek_model,
         "judge_model": s.deepseek_model,
         "judge_prompt_version": JUDGE_PROMPT_VERSION,
@@ -331,7 +329,8 @@ def main() -> int:
     if cal is not None:
         run_meta["judge_pass_fail_agreement"] = fmt(cal["pass_fail_agreement"])
     run_name = args.run_name or (
-        f"answer | {s.rag_strategy} | k={s.retrieval_top_k} t={s.similarity_threshold} | {stamp}"
+        f"answer | {strategy_label(s)} | "
+        f"k={s.retrieval_top_k} t={s.similarity_threshold} | {stamp}"
     )
 
     graph = build_runtime_graph()

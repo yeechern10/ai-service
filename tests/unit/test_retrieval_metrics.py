@@ -102,3 +102,24 @@ def test_parse_range_inclusive():
     assert parse_range("0.45:0.55:0.05") == [0.45, 0.5, 0.55]
     with pytest.raises(ValueError):
         parse_range("0.5:0.6:0")
+
+
+def test_query_gate_serves_whole_top_k_when_best_clears():
+    ranked = (("7.1", 0.50), ("2.1", 0.62), ("9.9", 0.30))  # hybrid: RRF order, not score order
+    assert gate(ranked, 2, 0.55, "query") == [("7.1", 0.50), ("2.1", 0.62)]
+    assert gate(ranked, 2, 0.55) == [("2.1", 0.62)]  # per_chunk default
+    assert gate(ranked, 1, 0.55, "query") == []  # best within top_k only
+
+
+def test_query_gate_changes_metrics_and_best_score_uses_top_k():
+    r = QueryResult(id="q", kind="positive", gold=("7.1",), ranked=(("7.1", 0.50), ("2.1", 0.62)))
+    per_chunk = evaluate_at([r], 2, 0.55)
+    query = evaluate_at([r], 2, 0.55, gate_mode="query")
+    assert per_chunk["hit@1"] == 0.0 and query["hit@1"] == 1.0
+    assert query["mean_top1_positive"] == pytest.approx(0.62)  # best cosine in top_k
+
+
+def test_sweep_threads_gate_mode():
+    neg = QueryResult(id="n", kind="negative", gold=(), ranked=(("2.1", 0.40), ("7.1", 0.60)))
+    rows = {r["threshold"]: r for r in sweep([neg], (2,), (0.55,), gate_mode="query")}
+    assert rows[0.55]["false_answer_rate"] == 1.0

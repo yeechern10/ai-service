@@ -10,6 +10,8 @@ import json
 import subprocess
 from pathlib import Path
 
+from ai_service.config import Settings
+
 # One Langfuse dataset per eval, so each dataset's run-compare view only holds
 # runs that share the same score columns.
 RETRIEVAL_DATASET = "rag-retrieval-src001"
@@ -32,6 +34,41 @@ def git_sha() -> str:
         return out.stdout.strip()
     except Exception:
         return "unknown"
+
+
+def strategy_label(s: Settings) -> str:
+    """Short run-name label, e.g. 'naive rag' or 'hybrid rag/per_chunk/w=2:1'."""
+    if s.rag_strategy != "hybrid rag":
+        return s.rag_strategy
+    return f"{s.rag_strategy}/{s.hybrid_gate}/w={s.rrf_vector_weight:g}:{s.rrf_bm25_weight:g}"
+
+
+def retrieval_params(s: Settings) -> dict[str, str]:
+    """Every setting that changes retrieval, as Langfuse run metadata.
+
+    Single source of truth for both eval scripts so their runs carry identical
+    keys. Hybrid-only knobs are omitted for naive runs (they have no effect).
+    """
+    hybrid = s.rag_strategy == "hybrid rag"
+    params = {
+        "rag_strategy": s.rag_strategy,
+        "hybrid_gate": s.hybrid_gate if hybrid else "-",
+        "gate_mode": s.gate_mode,
+        "chunk_strategy": s.chunk_strategy,
+        "top_k": str(s.retrieval_top_k),
+        "similarity_threshold": str(s.similarity_threshold),
+        "embedding_model": s.embedding_model,
+    }
+    if hybrid:
+        params |= {
+            "hybrid_candidates": str(s.hybrid_candidates),
+            "rrf_k": str(s.rrf_k),
+            "rrf_vector_weight": str(s.rrf_vector_weight),
+            "rrf_bm25_weight": str(s.rrf_bm25_weight),
+            "bm25_k1": str(s.bm25_k1),
+            "bm25_b": str(s.bm25_b),
+        }
+    return params
 
 
 def item_id(dataset_name: str, case_id: str) -> str:

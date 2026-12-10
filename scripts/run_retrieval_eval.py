@@ -5,14 +5,15 @@ No LLM involved: deterministic and nearly free. Each query is ranked ONCE at
 offline from those scores. When Langfuse is configured the run is logged as a
 Langfuse experiment on the dataset mirror of evals/retrieval.jsonl, with
 per-item retriever spans + scores and run-level aggregate scores, tagged with
-rag_strategy / chunk_strategy / top_k / similarity_threshold / embedding_model.
+rag_strategy / hybrid_gate / chunk_strategy / top_k / similarity_threshold / embedding_model.
 
 Usage:
     uv run python scripts/run_retrieval_eval.py [--dataset evals/retrieval.jsonl]
         [--k 10] [--thresholds 0.45:0.70:0.025] [--max-false-answer-rate 0.0]
         [--run-name NAME] [--no-langfuse] [--write-docs]
 
-Override the evaluated production setting via env, e.g. RETRIEVAL_TOP_K=3.
+Override the evaluated production setting via env, e.g. RETRIEVAL_TOP_K=3,
+RAG_STRATEGY="naive rag", HYBRID_GATE=query.
 """
 
 import argparse
@@ -30,6 +31,8 @@ from ai_service.evals.dataset import (
     content_hash,
     git_sha,
     load_jsonl,
+    retrieval_params,
+    strategy_label,
     sync_langfuse_dataset,
 )
 from ai_service.logging import configure_logging, get_logger
@@ -87,7 +90,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
     from langfuse import Evaluation
 
     items = sync_langfuse_dataset(lf, cases, dataset_name=RETRIEVAL_DATASET, source_hash=source_hash)
-    top_k, thr = settings.retrieval_top_k, settings.similarity_threshold
+    top_k, thr, mode = settings.retrieval_top_k, settings.similarity_threshold, settings.gate_mode
 
     def task(*, item, **_):
         query = item.input["query"]
@@ -96,10 +99,15 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
         ) as span:
             chunks = rank_chunks(query, k=k)
             ranked = [(c.clause_no, round(c.score, 4)) for c in chunks]
-            served = gate(ranked, top_k, thr)
+            served = gate(ranked, top_k, thr, mode)
             span.update(
                 output={"ranked": ranked, "served": served},
-                metadata={"top_k": top_k, "similarity_threshold": thr},
+                metadata={
+                    "top_k": top_k, "similarity_threshold": thr, "gate_mode": mode,
+                    "rag_strategy": settings.rag_strategy,
+                    "rrf_vector_weight": settings.rrf_vector_weight,
+                    "rrf_bm25_weight": settings.rrf_bm25_weight,
+                },
             )
         return {"ranked": ranked, "served": served}
 
@@ -111,7 +119,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
             gold=tuple(expected_output["relevant"]),
             ranked=as_ranked((output or {}).get("ranked", [])),
         )
-        m = item_metrics(r, top_k, thr)
+        m = item_metrics(r, top_k, thr, gate_mode=mode)
         return [
             Evaluation(name=SCORE_PREFIX + name, value=float(v))
             for name, v in m.items()
@@ -128,7 +136,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
             )
             for ir in item_results
         ]
-        agg = evaluate_at(rs, top_k, thr)
+        agg = evaluate_at(rs, top_k, thr, gate_mode=mode)
         return [
             Evaluation(name=f"{SCORE_PREFIX}avg_{name}", value=float(v))
             for name, v in agg.items()
@@ -138,7 +146,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
     result = lf.run_experiment(
         name=EXPERIMENT_NAME,
         run_name=run_name,
-        description=f"{settings.rag_strategy} / {settings.chunk_strategy} / top_k={top_k} / t={thr}",
+        description=f"{strategy_label(settings)} / {settings.chunk_strategy} / top_k={top_k} / t={thr}",
         data=items,
         task=task,
         evaluators=[evaluator],
@@ -176,11 +184,7 @@ def main() -> int:
     k = max(args.k, s.retrieval_top_k, *SWEEP_KS)
     source_hash = content_hash(dataset)
     run_meta = {
-        "rag_strategy": s.rag_strategy,
-        "chunk_strategy": s.chunk_strategy,
-        "top_k": str(s.retrieval_top_k),
-        "similarity_threshold": str(s.similarity_threshold),
-        "embedding_model": s.embedding_model,
+        **retrieval_params(s),
         "n_chunks": str(count_chunks()),
         "ranking_depth": str(k),
         "dataset": str(dataset.as_posix()),
@@ -189,7 +193,7 @@ def main() -> int:
     }
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     run_name = args.run_name or (
-        f"retrieval | {s.rag_strategy} | {s.chunk_strategy} | "
+        f"retrieval | {strategy_label(s)} | {s.chunk_strategy} | "
         f"k={s.retrieval_top_k} t={s.similarity_threshold} | {stamp}"
     )
 
@@ -204,8 +208,8 @@ def main() -> int:
     elapsed = time.perf_counter() - started
     ordered = [results[c["id"]] for c in cases if c["id"] in results]
 
-    current = evaluate_at(ordered, s.retrieval_top_k, s.similarity_threshold)
-    rows = sweep(ordered, SWEEP_KS, parse_range(args.thresholds))
+    current = evaluate_at(ordered, s.retrieval_top_k, s.similarity_threshold, gate_mode=s.gate_mode)
+    rows = sweep(ordered, SWEEP_KS, parse_range(args.thresholds), gate_mode=s.gate_mode)
     rec = recommend_threshold(rows, s.retrieval_top_k, args.max_false_answer_rate)
 
     print_report(current, rows, rec, ordered, s, run_meta, args.max_false_answer_rate, elapsed, url)
@@ -226,8 +230,8 @@ def summary_lines(current: dict) -> list[str]:
         f"| MRR | {fmt(current['mrr'])} |",
         f"| false_fallback_rate (positives gated out) | {fmt(current['false_fallback_rate'])} |",
         f"| false_answer_rate (negatives passing gate) | {fmt(current['false_answer_rate'])} |",
-        f"| mean top-1 score, positives | {fmt(current['mean_top1_positive'])} |",
-        f"| mean top-1 score, negatives | {fmt(current['mean_top1_negative'])} |",
+        f"| mean best score in top_k, positives | {fmt(current['mean_top1_positive'])} |",
+        f"| mean best score in top_k, negatives | {fmt(current['mean_top1_negative'])} |",
     ]
     return lines
 
@@ -262,7 +266,7 @@ def topk_lines(rows: list[dict], threshold: float) -> list[str]:
 def miss_lines(ordered: list[QueryResult], s) -> list[str]:
     lines = []
     for r in ordered:
-        m = item_metrics(r, s.retrieval_top_k, s.similarity_threshold)
+        m = item_metrics(r, s.retrieval_top_k, s.similarity_threshold, gate_mode=s.gate_mode)
         top = ", ".join(f"{c}({sc:.2f})" for c, sc in r.ranked[:3])
         if r.kind == "positive" and m["hit@5"] == 0:
             lines.append(f"- `{r.id}` miss — gold {list(r.gold)}; top-3: {top}")
@@ -308,15 +312,16 @@ def write_docs(current, rows, rec, ordered, s, meta, max_far, stamp) -> None:
         "",
         f"Run: {stamp} UTC · {len(ordered)} queries "
         f"({sum(r.kind == 'positive' for r in ordered)} positive / "
-        f"{sum(r.kind == 'negative' for r in ordered)} negative) · real pgvector + "
-        f"{s.embedding_model} · no LLM",
+        f"{sum(r.kind == 'negative' for r in ordered)} negative) · {strategy_label(s)} · "
+        f"real pgvector + {s.embedding_model} · no LLM",
         "",
         "Params: " + " · ".join(f"`{k}={v}`" for k, v in meta.items()),
         "",
         "Relevance is clause-level (gold `2.1` matches `2.1(b)`; never the reverse). `k` counts ranked "
         "chunks; relevant clauses are de-duplicated before counting, so one clause split into several "
         "chunks cannot inflate precision/recall. Metrics are macro-averaged over positive queries with "
-        "the similarity gate applied.",
+        f"the similarity gate applied (gate_mode={s.gate_mode}). Scores are cosine similarity; "
+        "hybrid RAG orders chunks by RRF, so scores need not descend.",
         "",
         f"## At production setting (top_k={s.retrieval_top_k}, threshold={s.similarity_threshold})",
         "",

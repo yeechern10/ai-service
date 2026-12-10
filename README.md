@@ -8,7 +8,7 @@ An LLM-agent customer-service prototype over the [Olist Brazilian E-Commerce dat
 
 | Capability | What happens |
 |---|---|
-| **Policy Q&A (RAG)** | Clause-aware chunks of SRC-001 in pgvector; answers cite `[SRC-001 §2.1(b)]`; a similarity gate falls back honestly instead of guessing |
+| **Policy Q&A (RAG)** | Clause-aware chunks of SRC-001; pgvector retrieval by default, with opt-in hybrid BM25 + pgvector fused with RRF (`RAG_STRATEGY="hybrid rag"`); answers cite `[SRC-001 §2.1(b)]`; a similarity gate falls back honestly instead of guessing |
 | **Order tracking (tool calling)** | `get_order_status()` and `list_my_orders()` run read-only parameterized SQL as a least-privilege role; demo aliases `ORD-1024` / `ORD-2048` map to real Olist orders; fixed demo customer `CUS-0001` is injected server-side via runtime config (the LLM never supplies identity) |
 | **Refund workflow (LangGraph interrupt)** | collect → order lookup → policy retrieval → **deterministic** eligibility → user confirmation card → idempotent simulated execution |
 | **Human handoff** | demo follow-up tickets, always labeled as local-only records |
@@ -25,7 +25,7 @@ flowchart TD
     U[User message] --> G[guardrail_input<br/>injection screens, pre-LLM]
     G -->|flagged| A[answer: templated deflection]
     G -->|clean| R[router<br/>regex refs + heuristics + LLM classify]
-    R -->|policy_qa| RP[retrieve_policy<br/>pgvector + similarity gate]
+    R -->|policy_qa| RP[retrieve_policy<br/>BM25 + pgvector, RRF + similarity gate]
     RP --> A2[answer with citations] --> E((END))
     R -->|order_status| OA[order_agent] -->|tool_calls| OT[order_tools<br/>read-only tools]
     OT --> OA
@@ -79,7 +79,7 @@ Three layers, cheapest first:
    `uv run python scripts/run_answer_eval.py --calibrate --write-docs` → [docs/answer-eval.md](docs/answer-eval.md)
 3. **End-to-end behaviour**: 27 labeled cases across all slices with deterministic substring/state/DB assertions: `uv run python scripts/run_eval.py --write-docs` → [docs/eval-results.md](docs/eval-results.md). Latest: **27/27**.
 
-**Langfuse (optional):** set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` to trace the Gradio app and all three eval scripts (one Langfuse session per chat thread). Layers 1–2 run as Langfuse **experiments** on a dataset mirror of `evals/retrieval.jsonl`, with per-item scores, run-level averages, and run metadata: `rag_strategy` (currently `naive rag`: one dense query → pgvector cosine top-k → similarity gate), `chunk_strategy` (`clause-level chunk`), `top_k`, `similarity_threshold`, `embedding_model`, dataset hash and git sha. Runs at different settings can then be compared side by side, e.g. `RETRIEVAL_TOP_K=3 uv run python scripts/run_retrieval_eval.py`. In the Langfuse UI each eval has its own dataset: **Datasets → `rag-retrieval-src001`** holds the retrieval runs (scores prefixed `retrieval/`, e.g. `retrieval/hit@5`, `retrieval/avg_mrr`) and **`rag-answer-src001`** the answer runs (`answer/faithfulness`, …).
+**Langfuse (optional):** set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` to trace the Gradio app and all three eval scripts (one Langfuse session per chat thread). Layers 1–2 run as Langfuse **experiments** on a dataset mirror of `evals/retrieval.jsonl`, with per-item scores, run-level averages, and run metadata: `rag_strategy` (`naive rag` by default: one dense query → pgvector cosine top-k; or opt-in `hybrid rag`: in-process Okapi BM25 + pgvector cosine, fused with weighted Reciprocal Rank Fusion, `RRF_VECTOR_WEIGHT` / `RRF_BM25_WEIGHT`), `hybrid_gate` (`per_chunk`: every served chunk needs cosine ≥ threshold; `query`: serve the fused top_k if its best cosine clears the threshold), `chunk_strategy` (`clause-level chunk`), `top_k`, `similarity_threshold`, `embedding_model`, dataset hash and git sha. Runs at different settings can then be compared side by side, e.g. `RETRIEVAL_TOP_K=3 uv run python scripts/run_retrieval_eval.py` or `RAG_STRATEGY="naive rag"` / `HYBRID_GATE=query`. In the Langfuse UI each eval has its own dataset: **Datasets → `rag-retrieval-src001`** holds the retrieval runs (scores prefixed `retrieval/`, e.g. `retrieval/hit@5`, `retrieval/avg_mrr`) and **`rag-answer-src001`** the answer runs (`answer/faithfulness`, …).
 
 ## Setup
 
@@ -98,4 +98,4 @@ Try: *"Can I return an item that arrived damaged?"* · *"Has ORD-1024 shipped?"*
 
 ## Limitations & roadmap
 
-Known limits: single demo policy doc (Malaysia-specific clauses applied to a Brazilian dataset are labeled simulation); Shopee Guarantee Period is undefined in SRC-001 so the return window is a demo assumption; geolocation CSV skipped; Gradio 5 pinned (v6 upgrade pending); ops gate is a single token, not RBAC. Roadmap: BGE-M3 embeddings switch (`EMBEDDING_MODEL`), hybrid BM25+vector retrieval (benchmark it against the naive-RAG retrieval eval baseline), item-level refunds, Portuguese language support.
+Known limits: single demo policy doc (Malaysia-specific clauses applied to a Brazilian dataset are labeled simulation); Shopee Guarantee Period is undefined in SRC-001 so the return window is a demo assumption; geolocation CSV skipped; Gradio 5 pinned (v6 upgrade pending); ops gate is a single token, not RBAC. Roadmap: BGE-M3 embeddings switch (`EMBEDDING_MODEL`), tune hybrid retrieval (RRF weights / BM25 params) until it beats the naive baseline, item-level refunds, Portuguese language support.

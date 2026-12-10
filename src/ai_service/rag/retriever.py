@@ -1,11 +1,19 @@
-"""pgvector cosine retrieval over app.knowledge_chunks with a similarity gate.
+"""Policy retrieval over app.knowledge_chunks with a similarity gate.
 
-If no chunk clears SIMILARITY_THRESHOLD, the caller gets below_threshold=True
-and must fall back honestly ("no reliable policy basis") instead of letting the
-LLM improvise (PRD 6.2 credibility gate).
+Two strategies (settings.rag_strategy):
+- "naive rag":  pgvector cosine top-k.
+- "hybrid rag": in-process Okapi BM25 + pgvector cosine, fused with Reciprocal
+  Rank Fusion. Chunks are returned in fused order but `score` is ALWAYS the
+  cosine similarity, so the credibility gate keeps one meaning across strategies.
+
+If nothing clears SIMILARITY_THRESHOLD (per settings.gate_mode), the caller gets
+below_threshold=True and must fall back honestly ("no reliable policy basis")
+instead of letting the LLM improvise (PRD 6.2 credibility gate).
 """
 
+import threading
 from dataclasses import dataclass
+from typing import Literal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import Engine, bindparam, text
@@ -13,6 +21,7 @@ from sqlalchemy import Engine, bindparam, text
 from ai_service.config import Settings, get_settings
 from ai_service.db.engine import get_app_engine
 from ai_service.db.models import EMBEDDING_DIM
+from ai_service.rag.bm25 import BM25Index
 from ai_service.rag.embeddings import embed_query
 
 
@@ -24,7 +33,9 @@ class RetrievedChunk:
     clause_no: str | None
     section_title: str | None
     content: str
-    score: float
+    score: float  # cosine similarity, whatever the strategy
+    id: str | None = None
+    fused_score: float | None = None  # RRF score (hybrid only)
 
     @property
     def citation(self) -> str:
@@ -33,14 +44,15 @@ class RetrievedChunk:
 
 @dataclass(frozen=True)
 class RetrievalResult:
-    chunks: list[RetrievedChunk]  # only chunks at/above the threshold
+    chunks: list[RetrievedChunk]  # only chunks that passed the gate
     best_score: float | None
     below_threshold: bool
 
 
+GateMode = Literal["per_chunk", "query"]
+
 QUERY_SQL = text("""
-    SELECT c.doc_id, d.title AS doc_title, d.jurisdiction,
-           c.clause_no, c.section_title, c.content,
+    SELECT c.doc_id, d.title AS doc_title, d.jurisdiction, c.clause_no, c.section_title, c.content,
            1 - (c.embedding <=> :qvec) AS score
     FROM app.knowledge_chunks c
     JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
@@ -49,21 +61,139 @@ QUERY_SQL = text("""
     LIMIT :k
 """).bindparams(bindparam("qvec", type_=Vector(EMBEDDING_DIM)))
 
+# Vector top-n candidates plus the BM25 candidates, each with its cosine score.
+HYBRID_SQL = text("""
+    WITH vec AS (
+        SELECT c.id
+        FROM app.knowledge_chunks c
+        JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
+        WHERE d.status = 'active'
+        ORDER BY c.embedding <=> :qvec
+        LIMIT :n
+    )
+    SELECT c.id::text AS id,
+           c.doc_id, d.title AS doc_title, d.jurisdiction, c.clause_no, c.section_title, c.content,
+           1 - (c.embedding <=> :qvec) AS score
+    FROM app.knowledge_chunks c
+    JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
+    WHERE d.status = 'active'
+      AND (c.id IN (SELECT id FROM vec) OR c.id = ANY(CAST(:bm25_ids AS uuid[])))
+""").bindparams(bindparam("qvec", type_=Vector(EMBEDDING_DIM)))
+
+CORPUS_FINGERPRINT_SQL = text("""
+    SELECT md5(COALESCE(string_agg(c.id::text || ':' || c.content_hash, ',' ORDER BY c.id), ''))
+    FROM app.knowledge_chunks c
+    JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
+    WHERE d.status = 'active'
+""")
+
+CORPUS_SQL = text("""
+    SELECT c.id::text AS id, c.content
+    FROM app.knowledge_chunks c
+    JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
+    WHERE d.status = 'active'
+    ORDER BY c.id
+""")
+
+
+def rrf_fuse(
+    rank_lists: list[list[str]], k: int = 60, weights: list[float] | None = None
+) -> list[tuple[str, float]]:
+    """Weighted Reciprocal Rank Fusion: score(id) = sum over lists of w / (k + rank).
+
+    `weights` defaults to 1.0 per list (plain RRF). A weight of 0 still lets the
+    list contribute candidates (score 0) but never changes the order between
+    candidates the other lists ranked.
+    Best first; ties broken by best single-list rank, then id (deterministic).
+    """
+    if weights is None:
+        weights = [1.0] * len(rank_lists)
+    if len(weights) != len(rank_lists):
+        raise ValueError("weights must match rank_lists")
+    if any(w < 0 for w in weights):
+        raise ValueError("RRF weights must be >= 0")
+    scores: dict[str, float] = {}
+    best_rank: dict[str, int] = {}
+    for ids, w in zip(rank_lists, weights, strict=True):
+        for rank, doc_id in enumerate(ids, start=1):
+            scores[doc_id] = scores.get(doc_id, 0.0) + w / (k + rank)
+            best_rank[doc_id] = min(best_rank.get(doc_id, rank), rank)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], best_rank[kv[0]], kv[0]))
+
+
+# BM25 index per (engine url, k1, b), rebuilt when the active corpus changes
+# (fingerprint over chunk ids + content hashes), e.g. after a re-ingest.
+_bm25_cache: dict[tuple, tuple[str, list[str], BM25Index]] = {}
+_bm25_lock = threading.Lock()
+
+
+def clear_bm25_cache() -> None:
+    with _bm25_lock:
+        _bm25_cache.clear()
+
+
+def _bm25_index(conn, engine: Engine, s: Settings) -> tuple[list[str], BM25Index]:
+    key = (str(engine.url), s.bm25_k1, s.bm25_b)
+    fingerprint = conn.execute(CORPUS_FINGERPRINT_SQL).scalar_one()
+    with _bm25_lock:
+        cached = _bm25_cache.get(key)
+        if cached and cached[0] == fingerprint:
+            return cached[1], cached[2]
+    rows = conn.execute(CORPUS_SQL).mappings().all()
+    ids = [r["id"] for r in rows]
+    index = BM25Index([r["content"] for r in rows], k1=s.bm25_k1, b=s.bm25_b)
+    with _bm25_lock:
+        _bm25_cache[key] = (fingerprint, ids, index)
+    return ids, index
+
+
+def _to_chunk(row, **extra) -> RetrievedChunk:
+    fields = {c: row[c] for c in row if c not in ("score", "id")}
+    return RetrievedChunk(score=float(row["score"]), **fields, **extra)
+
+
+def _rank_naive(conn, vec, k: int) -> list[RetrievedChunk]:
+    rows = conn.execute(QUERY_SQL, {"qvec": vec, "k": k}).mappings().all()
+    return [_to_chunk(r) for r in rows]
+
+
+def _rank_hybrid(conn, engine: Engine, query: str, vec, k: int, s: Settings) -> list[RetrievedChunk]:
+    n = max(s.hybrid_candidates, k)
+    ids, index = _bm25_index(conn, engine, s)
+    bm25_ids = [ids[i] for i, _ in index.top(query, n)]
+    rows = conn.execute(HYBRID_SQL, {"qvec": vec, "n": n, "bm25_ids": bm25_ids}).mappings().all()
+    by_id = {r["id"]: r for r in rows}
+    vector_ids = [r["id"] for r in sorted(rows, key=lambda r: -float(r["score"]))][:n]
+    bm25_ids = [i for i in bm25_ids if i in by_id]  # drop chunks deactivated since indexing
+    fused = rrf_fuse(
+        [vector_ids, bm25_ids], k=s.rrf_k, weights=[s.rrf_vector_weight, s.rrf_bm25_weight]
+    )[:k]
+    return [_to_chunk(by_id[i], id=i, fused_score=f) for i, f in fused]
+
 
 def rank_chunks(
     query: str, *, k: int, settings: Settings | None = None, engine: Engine | None = None
 ) -> list[RetrievedChunk]:
-    """Top-k chunks by cosine similarity, best first, with NO threshold applied.
+    """Top-k chunks in the configured strategy's order, with NO threshold applied.
 
-    The eval harness ranks once at a large k and derives every (top_k, threshold)
-    combination offline from these scores.
+    `score` is cosine similarity in both strategies. The eval harness ranks once
+    at a large k and derives every (top_k, threshold) combination offline.
     """
     s = settings or get_settings()
     eng = engine or get_app_engine()
     vec = embed_query(query, s)
     with eng.connect() as conn:
-        rows = conn.execute(QUERY_SQL, {"qvec": vec, "k": k}).mappings().all()
-    return [RetrievedChunk(score=float(r["score"]), **{c: r[c] for c in r if c != "score"}) for r in rows]
+        if s.rag_strategy == "hybrid rag":
+            return _rank_hybrid(conn, eng, query, vec, k, s)
+        return _rank_naive(conn, vec, k)
+
+
+def apply_gate(chunks: list[RetrievedChunk], threshold: float, mode: GateMode) -> list[RetrievedChunk]:
+    """per_chunk: keep chunks with cosine >= threshold (order preserved).
+    query: keep all chunks if the best cosine >= threshold, else none."""
+    if mode == "query":
+        return list(chunks) if any(c.score >= threshold for c in chunks) else []
+    return [c for c in chunks if c.score >= threshold]
 
 
 def search_policy(
@@ -72,5 +202,5 @@ def search_policy(
     s = settings or get_settings()
     chunks = rank_chunks(query, k=s.retrieval_top_k, settings=s, engine=engine)
     best = max((c.score for c in chunks), default=None)
-    passing = [c for c in chunks if c.score >= s.similarity_threshold]
+    passing = apply_gate(chunks, s.similarity_threshold, s.gate_mode)
     return RetrievalResult(chunks=passing, best_score=best, below_threshold=not passing)
