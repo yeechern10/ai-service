@@ -50,6 +50,12 @@ class FakeExecutor:
         return {"status": "executed", "refund_id": "ref-test-1", "executed_at": "2018-09-03T00:00:00"}
 
 
+def _qa_retriever_must_not_be_called(_q):
+    # The policy Q&A retriever searches every policy; the refund path must use
+    # refund_retriever (SRC-001 only) and never this one.
+    raise AssertionError("refund workflow used the all-policies Q&A retriever")
+
+
 def make_refund_graph(*, executor=None, lookup=None, reason="defective_or_damaged", below_threshold=False):
     retriever_result = RetrievalResult(
         chunks=[] if below_threshold else [CHUNK], best_score=0.2 if below_threshold else 0.9,
@@ -59,7 +65,8 @@ def make_refund_graph(*, executor=None, lookup=None, reason="defective_or_damage
         llm=GenericFakeChatModel(messages=iter(["unused"])),
         classifier=lambda _: "refund",  # intent classification stubbed; heuristics may win
         reason_classifier=lambda _: reason,
-        retriever=lambda _q: retriever_result,
+        retriever=_qa_retriever_must_not_be_called,
+        refund_retriever=lambda _q: retriever_result,
         refund_order_lookup=lookup or (lambda _ref: dict(RECENT_ORDER)),
         refund_executor=executor or FakeExecutor(),
         refund_dataset_now=lambda: NOW,

@@ -15,6 +15,7 @@ from ai_service.agent.prompts import (
     LLM_FAILURE_RESPONSE,
     POLICY_ANSWER_INSTRUCTIONS,
     POLICY_FALLBACK,
+    policy_attribution,
 )
 from ai_service.agent.state import AgentState
 from ai_service.ops.events import record_event
@@ -50,7 +51,10 @@ def make_answer_node(llm):
 
         history = list(state.get("messages", []))[-MAX_HISTORY_MESSAGES:]
         if intent == "policy_qa":
-            instructions = POLICY_ANSWER_INSTRUCTIONS.format(excerpts=_format_excerpts(state["retrieved"]))
+            retrieved = state["retrieved"]
+            instructions = POLICY_ANSWER_INSTRUCTIONS.format(
+                attribution=policy_attribution(retrieved), excerpts=_format_excerpts(retrieved)
+            )
         else:
             instructions = CHITCHAT_INSTRUCTIONS
 

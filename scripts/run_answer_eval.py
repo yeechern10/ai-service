@@ -23,6 +23,7 @@ import sys
 import time
 import uuid
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from statistics import mean
 
@@ -32,6 +33,7 @@ from ai_service.agent.prompts import POLICY_FALLBACK
 from ai_service.config import get_settings
 from ai_service.evals.dataset import (
     ANSWER_DATASET,
+    GOLD_DOC_IDS,
     content_hash,
     git_sha,
     load_jsonl,
@@ -309,6 +311,7 @@ def main() -> int:
             Path("docs/answer-eval.md").write_text("\n".join(doc), encoding="utf-8")
         return 0
 
+    from ai_service.rag.retriever import search_policy
     from ai_service.ui.app import build_runtime_graph  # deferred: loads embeddings lazily
 
     dataset = Path(args.dataset)
@@ -334,7 +337,8 @@ def main() -> int:
         f"answer | {s.rag_strategy} | k={s.retrieval_top_k} t={s.similarity_threshold} | {stamp}"
     )
 
-    graph = build_runtime_graph()
+    # Gold labels are SRC-001 clauses: retrieve from SRC-001 only (see GOLD_DOC_IDS).
+    graph = build_runtime_graph(retriever=partial(search_policy, doc_ids=GOLD_DOC_IDS))
     started = time.perf_counter()
     print(f"\nAnswer eval · {len(cases)} cases")
     scored = run_answers(lf, graph, callbacks, judge, cases, run_name, run_meta, source_hash)

@@ -1,0 +1,619 @@
+Delivery Partners Terms of Service
+
+SECTION 1: GENERAL TERMS
+
+ 
+
+1.1. Welcome to the Shopee platform, which includes among others, the Shopee e-commerce platform and the ShopeeFood food delivery platform, operated by Shopee Mobile Malaysia Sdn. Bhd., its affiliates, and subsidiaries (individually and collectively referred to as “we”, “us”, “our”, “Shopee”) in Malaysia. These terms and conditions and Shopee Policies contain the terms and conditions on which you as third party service provider (“you” or “Delivery Partner”) will deliver items (including, but not limited to, goods, food and/or beverages) (“Items”) from eligible merchants (“Merchants”) to customers who use the Platform (“Customers”), and constitutes a legally binding agreement between you and Shopee (“Terms of Service”). Please read these Terms of Service carefully before delivering any Items from the Platform. By using the Platform and/or delivering any Item(s) on the Platform, you give your irrevocable acceptance of and consent to be bound by these Terms of Service and any part thereof.
+
+ 
+
+1.2. Shopee Policies are integral and form inseparable parts of these Terms of Service. In the event of any inconsistency between these Terms of Service and the Shopee Policies, the Shopee Policies shall prevail.
+
+ 
+
+1.3. SHOPEE IS A TECHNOLOGY COMPANY WHICH PROVIDES SERVICES, INCLUDING, BUT NOT LIMITED TO, AN ONLINE PLATFORM SERVICE THAT PROVIDES A PLACE AND OPPORTUNITY FOR THE DELIVERY OF ITEM(S) BY YOU. SHOPEE DOES NOT PROVIDE OR ACT AS PROVIDER OF TRANSPORTATION SERVICE, COURIER, POST, DELIVERY SERVICE, ETC, OR ACT AS AGENT OF ANY PERSON OR ENTITY. THE ACTUAL CONTRACT FOR DELIVERY SERVICE OF THE ITEM(S) IS DIRECTLY BETWEEN YOU AND CUSTOMERS. SHOPEE IS NOT A PARTY TO THAT CONTRACT OR ANY OTHER CONTRACT BETWEEN YOU, MERCHANTS, AND/OR CUSTOMERS, AND ACCEPTS NO OBLIGATIONS OR LIABILITIES IN CONNECTION WITH ANY SUCH CONTRACT. YOU SHALL ACT AS AN INDEPENDENT THIRD-PARTY SERVICE PROVIDER AND SHALL NOT REPRESENT TO BE AN AGENT, EMPLOYEE, OR STAFF OF SHOPEE. THE DELIVERY SERVICES SHALL NOT BE DEEMED TO BE PROVIDED BY SHOPEE.
+
+ 
+
+SECTION 2: DEFINITIONS
+
+ 
+
+In these Terms of Service, the following words shall have the meanings ascribed below:
+
+ 
+
+2.1. "Affiliate" means, in relation to a party, any entity that controls, is under control, or is under common control with that party, where “control” means direct or indirect ownership of more than 50 percent of the voting rights or similar ownership rights, the party or the legal force to direct or induce general management directives and the policies of the party, whether through voting rights, by contract or not, and “controlling” and “controlled” shall be interpreted accordingly;
+
+ 
+
+2.2. “Applicable Laws” shall mean any and all statute, law, regulation, order, ordinance, bylaw, notification, direction, directive, judgement, decision, recommendation, rule, requirement, policy document or guideline or other governmental restriction, or any similar form of decision of, or determination by, or any interpretation, policy or administration, having the force of law, in each case by any Governmental Authority;
+
+ 
+
+2.3. “Customer Charges” shall mean charges incurred by Customers for the Delivery Services, including the delivery service fee, any applicable tolls and taxes;
+
+ 
+
+2.4. “Delivery Services” means the delivery service provided by you to Customers under these Terms of Service;
+
+ 
+
+2.5. “Equipment” means any equipment supplied by Shopee to the Delivery Partner, including, but not limited to, the Delivery Partner’s uniform and gear;
+
+ 
+
+2.6. "Governmental Authority" means any national, federal, regional, state, local or other executive body, legislative body, court, arbitral tribunal, administrative agency or commission, or other governmental, administrative or regulatory body, authority, agency or instrumentality;
+
+ 
+
+2.7. “Personal Data” is any information which can be used to identify a person or device or from which a person or device is identifiable. This includes, but is not limited to, a person’s or a device’s name, nationality, telephone number, bank and credit card details, personal interests, email address, your image, government-issued identification numbers, biometric data, race, date of birth, marital status, religion, health information, vehicle and insurance information;
+
+ 
+
+2.8. “Platform” means Shopee technology platform, application, portal or website which connects Customers to you and enables Customers to request the delivery of Item(s) from you;
+
+ 
+
+2.9. “Shopee Policies” means:(a) Shopee Privacy Policy; and(b) any and all other forms, policies, notices, guidelines, frequently asked questions (FAQs), or agreements provided to or entered into by you and/or provided in the Platform, from time to time;
+
+ 
+
+2.10. “Shopee Privacy Policy” means the privacy policy of Shopee as can be accessed in: https://help.shopee.com.my/portal/article/77216.
+
+ 
+
+SECTION 3: REPRESENTATIONS, WARRANTIES AND UNDERTAKINGS
+
+ 
+
+3.1. You represent, warrant and undertake to Shopee on a continuing basis that:
+
+ 
+
+(a) You possess a valid driver’s license and are authorized to operate a motor vehicle and have all the appropriate licenses, approvals and authority to provide transportation or delivery services for hire to third parties;
+
+ 
+
+(b) You are at least 18 (eighteen) years of age and of sound mind, are not under guardianship and has full legal capacity to bind yourself to these Terms of Service and to exercise your rights and perform your obligations hereunder; 
+
+ 
+
+(c) All the information which you provide shall be true and accurate;
+
+ 
+
+(d) If applicable, you own, or have the legal right and authority to operate, and you have all appropriate licences, private vehicle insurance and approvals in respect of, the vehicle, motorcycle, bicycle or other mobility device (“Vehicle”) which you intend to use when providing the Delivery Services, and such Vehicle is in good operating condition and meets the industry safety standards for Vehicles of its kind and/or Shopee Policies (as applicable);
+
+ 
+
+(e) If applicable, you shall use the appropriate road safety equipment (e.g. helmet) when providing the Delivery Services;
+
+ 
+
+(f) You shall be solely responsible for any and all claims, judgments and liabilities resulting from any accident, loss or damage, including, but not limited to, personal injuries, death, total loss and property damage which is due to or is alleged to be a result of the Delivery Services provided by you;
+
+ 
+
+(g) You shall obey all Applicable Laws related to the operation of a delivery service at all times, and will be solely responsible for any violations of such Applicable Laws;
+
+ 
+
+(h) You shall only use the Platform and provide the Delivery Services for the intended and lawful purpose in accordance with Applicable Laws;
+
+ 
+
+(i) You do not have any criminal records in Malaysia or any other jurisdictions;
+
+ 
+
+(j) You will immediately provide Shopee with any additional documents or information requested by Shopee related to these Terms of Service, including proof of identity, proof of ownership, or the right to use the Vehicle. You agree that you may be subject to background checks, criminal records and driving records checks from time to time and that you will cooperate in this regard as required or requested by Shopee;
+
+ 
+
+(k) You shall not contact Customers for purposes other than in connection with the Delivery Services of Item(s);
+
+ 
+
+(l) You are aware that when responding to Customers, standard telecommunication charges (if any) shall be solely borne by you;
+
+ 
+
+(m) You will not disclose to any person any confidential information, including Personal Data (including Personal Data that belongs to (or is provided by) Customers or that you obtain during the provision of the Delivery Services), information about Shopee and/or its Affiliates' business, affairs, customers and/or suppliers;
+
+ 
+
+(n) You will only use the internet access point and data account which you are authorized to use;
+
+ 
+
+(o) You must not engage or be involved in fraudulent, misleading, collusive or deceptive activities or any other activities that may be deemed by Shopee at its absolute discretion, to cause losses in any form towards Shopee or any person, when using the Platform as a Customer, or a Delivery Partner and providing the Delivery Services (“Prohibited Activities”);
+
+ 
+
+(p) You will only use the Equipment when providing the Delivery Services and you will not destroy, dispose of, or sell the Equipment to any person or platform using any manner whatsoever. You agree that in the event that the Equipment is no longer in a condition that can be used for the Delivery Services, you will return such Equipment to Shopee;
+
+ 
+
+(q) You agree that you are forbidden from giving coupons and suggesting any other form of discounts to Customers. You are strictly forbidden from using the Platform, and Delivery Services for other purposes such as, but not limited to, data mining of Shopee’s information or information related to the Platform or Delivery Services. A breach hereof constitutes a grave offence and may be treated as industrial espionage or sabotage, and Shopee reserves the right to take such action as may be appropriate or permitted under the Applicable Laws against you; and
+
+ 
+
+(r) You will not damage the reputation of Shopee or its Affiliates in any manner whatsoever. This undertaking given by you to Shopee shall survive termination of these Terms of Service and shall continue to apply to you.
+
+ 
+
+SECTION 4:  LICENCE GRANT
+
+ 
+
+4.1. Shopee and its licensors, where applicable, grant you a revocable, non-exclusive, non- transferable, limited license to use and access the Platform, subject to the terms and conditions of these Terms of Service. All rights not expressly granted to you are reserved by Shopee and its licensors.
+
+ 
+
+SECTION 5:  FEES AND PAYMENTS
+
+ 
+
+5.1. Shopee shall facilitate the charging of Customer Charges to Customers by providing the Customer Charges for each Delivery Service on the Platform and receiving the Customer Charges from Customers. Shopee shall have the right and authority to update the basis for any factor or component of the Customer Charges at its absolute discretion.
+
+ 
+
+5.2. In consideration of the Delivery Service provided by you, Shopee shall pay a fee to you for the relevant Delivery Service in accordance with these Terms of Service (“Delivery Partner Service Fee”).
+
+ 
+
+5.3. You may, at your absolute discretion, choose to accept or reject carrying out the Delivery Service based on the Delivery Partner Service Fee offered by Shopee on the Platform.
+
+ 
+
+5.4. You understand and agree that Shopee may, to the extent permitted by the Applicable Laws, with reasonable notification to you, adjust or cancel Customer Charges charged and/or the Delivery Partner Service Fees payable to you in connection with the provision of the Delivery Services, including, but not limited to, instances where Shopee discovers that there is an error in the Customer Charges calculation, there is a violation of these Terms of Service, there is a fee charged when it should not be (or vice versa), or there is a complaint from the Customer.
+
+ 
+
+5.5. You understand and agree that the Customers may choose to pay the Customer Charges by various payment methods, including, but not limited to, (if applicable) cash, credit card, debit card or by using electronic money services, including ShopeePay.
+
+ 
+
+5.6. You understand and agree that if the Customer choses to pay the Customer Charge for the Delivery Service by cash, the Customer shall pay the cash directly to you and you shall only collect the exact amount of Customer Charge from the Customer. Shopee shall deduct the price of the Item from your Delivery Partner Wallet as deposit for the provision of the Delivery Service and thereafter make the necessary adjustments to the funds in your Delivery Partner Wallet to reflect the Delivery Partner Service Fee payable to you for the relevant Delivery Service.  
+
+ 
+
+5.7. The calculation of Delivery Partner Service Fee for each Delivery Service shall be calculated by Shopee and shall, subject to Applicable Laws, be applied to you at any time by Shopee. Subject to Applicable Laws, Shopee may, at its absolute discretion, update the basis on which the Delivery Partner Service Fee is calculated at any time. Shopee shall provide you with prior reasonable notice of any such updates. You agree that any Delivery Partner Service Fee payable on or after the date on which a new update takes effect shall be subject to the most recent calculation basis for the Delivery Partner Service Fee.  
+
+ 
+
+5.8. YOU ACKNOWLEDGE AND CONFIRM THAT SHOPEE MAY ADMINISTER AND ACT AS YOUR COLLECTION AGENT TO PAY TO YOU THE DELIVERY PARTNER SERVICE FEES DUE TO YOU IN RESPECT OF YOUR PROVISION OF THE DELIVERY SERVICES (SUBJECT TO ANY DEDUCTIONS THAT SHOPEE MAY MAKE IN ACCORDANCE WITH SECTION 5.10).
+
+ 
+
+5.9. Shopee may, at its absolute discretion, make promotional offers with different features and different rates applicable to the Delivery Services to any of the Customers and you agree that these promotional offers offered by Shopee shall be honoured by you.
+
+ 
+
+5.10. Shopee shall administer payments of the Delivery Partner Service Fee to you by way of an electronic wallet system on the Platform (the “Delivery Partner Wallet”). Your earnings will be displayed in the Delivery Partner Wallet and may be withdrawn by you to your designated bank account, or, if applicable, to such other recipient accounts as are made available on the Platform. You hereby authorize and grant power to Shopee and its Affiliates, and Shopee and/or its Affiliate reserves the right to make such deductions from the Delivery Partner Wallet as are provided for in these Terms of Service, or as are notified to you through the Platform.
+
+ 
+
+5.11. You must at all times maintain a positive or a certain amount of minimum balance in your Delivery Partner Wallet (“Minimum Balance”) in order for you to use the Platform. The amount of such Minimum Balance shall be prescribed by Shopee and shall be notified to you through the Platform. The prescribed Minimum Balance may be changed at any time at Shopee’s absolute discretion. You may add funds to your Delivery Partner Wallet to fulfil the Minimum Balance requirement. The funds may be added in any manner prescribed by Shopee from time to time.
+
+ 
+
+5.12. The funds in your Delivery Partner Wallet shall not be regarded, construed, or used as valuable or exchangeable instruments under any circumstances. You agree that you will not receive interest or other earnings on your Driver Wallet’s balance. Shopee may receive interest on funds that Shopee holds on your behalf, and you agree to assign your rights to any interest derived from the funds in your Delivery Partner Wallet to Shopee.
+
+ 
+
+SECTION 6:  ORDERS AND CANCELLATION
+
+ 
+
+6.1. You acknowledge that Customers rely on you for the provision of the Delivery Services, and you undertake to use best endeavours to ensure that the Items are delivered in the same condition as the Items were when they were handed over to you by the Merchants. You agree that high and/or frequent cancellation rates or actions such as ignoring the Customers’ bookings will impair the Customers’ experience and negatively impact the reputation and branding of Shopee.
+
+ 
+
+6.2. Shopee reserves the right to determine its policies on orders and cancellation including, but not limited to, types of Items, minimum value of order, location of orders, orders allocation, delivery distance, and acceptable reasons for cancellation.
+
+ 
+
+6.3. You shall be solely responsible for dealing and resolving any complaints, negotiations of disputes or disputes with the Customers and/or Merchants relating to the provision of the Delivery Services. You agree that Shopee shall not be responsible for any such complaints, discussions, negotiations between you and the Customers and/or Merchants.
+
+ 
+
+6.4. You shall cooperate in relation to any investigations, including internal investigations, which may need to be carried out by Shopee for any purpose whatsoever.
+
+ 
+
+6.5. You agree that in the event where the Delivery Service cannot be completed for any reason whatsoever, including, but not limited to, the address provided by the Customer being incorrect or the Customer fails to accept the Item, you shall contact the Shopee customer service team for instructions which may include returning the Item to the relevant Merchant or leaving the Item at the Customer’s address.
+
+ 
+
+6.6. You shall not accept any Items sold on the Shopee e-commerce platform from Merchants having dimensions in excess of 30cm x 30cm x 30cm or weight of more than 10kg.
+
+ 
+
+6.7. You shall not accept any Items from Merchants which are reasonably suspected to be:
+
+ 
+
+(a) firearms, and weaponry, including their parts or ammunition;
+
+ 
+
+(b) drugs, narcotics, and paraphernalia;
+
+ 
+
+(c) national classified documents and statutory original official documents (excluding road tax);
+
+ 
+
+(d) all types of currency, precious historical relics or cultural artifacts, and property or religious items;
+
+ 
+
+(e) sprays containing high pressure gas;
+
+ 
+
+(f) amulets, animals, body organs, and plants;
+
+ 
+
+(g) pornographic or obscene publications;
+
+ 
+
+(h) pirated and counterfeit goods, including, but not limited to, CD, VCD and DVD;
+
+ 
+
+(i) jewellery, gold, antiques, and precious stones;
+
+ 
+
+(j) detachable lithium ion batteries;
+
+ 
+
+(k) items which emit an unpleasant odour, and frozen items;
+
+ 
+
+(l) home-made mosquito coils;
+
+ 
+
+(m) cult publications inciting hatred or discord;
+
+ 
+
+(n) flammable liquid or oil;
+
+ 
+
+(o) toxic and poisonous substances;
+
+ 
+
+(p) radioactive materials; and/or
+
+ 
+
+(q) corrosive materials.
+
+ 
+
+SECTION 7:  INTELLECTUAL PROPERTY
+
+ 
+
+7.1. Shopee and its licensors, where applicable, shall own all right, title and interest, including all related intellectual property rights, in and to the Platform and any suggestions, ideas, enhancement requests, feedback, recommendations or other information provided by you or any other party relating to the Platform and/or the Delivery Services. These Terms of Service do not constitute a sale agreement and do not convey to you any rights of ownership in or related to the Platform, or any intellectual property rights owned by Shopee and/or its licensors. Shopee’s name and logo are owned by Shopee, and no right or license is granted to you to use them.
+
+ 
+
+SECTION 8:  TAXES
+
+ 
+
+8.1. You agree that these Terms of Service are subject to all prevailing statutory taxes, duties, fees, charges and/or costs, however denominated, as may be applicable from time to time. You shall comply with all Applicable Laws and take all steps required to enable, assist and/or defend Shopee to claim or verify any input tax credit, set off, rebate or refund in respect of any taxes paid or payable in connection with the provision of the Platform.
+
+ 
+
+8.2. You are responsible for paying any tax and statutory contributions due in respect of sums payable to you under or in connection with these Terms of Service.
+
+ 
+
+SECTION 9: CONFIDENTIALITY
+
+ 
+
+9.1. You shall maintain in confidence all information and data relating to Shopee, its services, Items, business affairs, marketing and promotion plans or other operations and its associated companies which are disclosed to you by or on behalf of Shopee (whether orally or in writing and whether before, on or after the date of these Terms of Service) or which are otherwise directly or indirectly acquired by you from Shopee or created in the course of these Terms of Service. You shall further ensure that you only use such confidential information in order to use the Platform, and shall not without Shopee’s prior written consent, disclose such information to any third party nor use it for any other purpose.
+
+ 
+
+SECTION 10:  DATA PRIVACY
+
+ 
+
+10.1. Shopee collects and processes your Personal Data in accordance with its Privacy Policy. The Privacy Policy applies to your use of the Platform and its terms are made a part of this Agreement by this reference. 
+
+ 
+
+10.2. By using the Platform or providing information to Shopee, you agree and consent to Shopee collecting, using, processing and disclosing Personal Data as described in the Privacy Policy.
+
+ 
+
+10.3. You acknowledge that Shopee may disclose the Personal Data of other individuals to you in the course of your use of the Platform and/or the provision of the Delivery Services. You represent, warrant and undertake to Shopee that you shall:
+
+ 
+
+(a) not, whether directly or indirectly, disclose such Personal Data to any third party for any other purpose, except for delivery of Item(s) from Merchants to Customers or otherwise allow any third party to access and use such Personal Data without Shopee’s prior written consent; and
+
+ 
+
+(b) only use such Personal Data for the purposes for which it was disclosed to you by Shopee and not for any other unauthorized purposes; and
+
+ 
+
+(c) comply with all applicable personal data protection laws with respect to such Personal Data.
+
+ 
+
+SECTION 11:  INDEMNIFICATION
+
+ 
+
+11.1. By agreeing to these Terms of Service through the use of the Platform, you agree that you shall indemnify and hold Shopee, its licensors and each such party’s Affiliates, officers, directors, members, employees, attorneys and agents (collectively, “Indemnified Parties”) harmless from and against any and all claims, costs, damages, losses, liabilities and expenses (including attorneys’ fees and costs and/or regulatory action) which any of the Indemnified Party incurs, resulting from, arising out of or in connection with:
+
+ 
+
+(a) your use of the Platform in your dealings with Customers, Merchants, service providers, partners, advertisers and/or sponsors;
+
+ 
+
+(b) your violation or breach of any term of these Terms of Service, any third party terms and conditions or any Applicable Laws, whether or not referenced herein;
+
+ 
+
+(c) your violation of any rights of any third party, including Customers; 
+
+ 
+
+(d) your use or misuse of the Platform and/or Delivery Services; or
+
+ 
+
+(e) where applicable, your ownership, use or operation of any Vehicle, including your provision of Delivery Services to Customers.
+
+ 
+
+SECTION 12:  DISCLAIMER OF WARRANTIES
+
+ 
+
+12.1. Shopee makes no representation, warranty or guarantee as to the reliability, timeliness, quality, suitability, availability, accuracy or completeness of the Platform. Shopee does not represent or warrant to you that:
+
+ 
+
+(a) the use of the Platform will be secure, uninterrupted, free of errors or other harmful components, or operate in combination with any other hardware, software, system or data;
+
+ 
+
+(b) any stored data on the Platform will be accurate or reliable; or
+
+ 
+
+(c) the Platform, or quality of any Item(s), services, information or other materials purchased or obtained by you through the Platform will meet your requirements or expectations. The Platform is provided to you strictly on an “as is” basis. All conditions, representations and warranties, including any implied warranty of merchantability, fitness for a particular purpose, or non-infringement of third-party rights, are hereby excluded to the extent permissible by law.
+
+ 
+
+12.2. Where applicable, you acknowledge that Shopee’s role as collection agent is solely mechanical and administrative in nature and Shopee does not owe a duty of care or any fiduciary duties to you.
+
+ 
+
+12.3. You acknowledge that different models or versions of routers, browsers and devices may have firmware or settings that are not compatible with the Platform. While Shopee may continuously develop the Platform in order to, as far as possible, support all commonly used devices and models in markets and all browsers where the Platform is likely to be accessed from, Shopee makes no representation, warranty or guarantee to you as to the compatibility of the Platform with specific mobile devices or other hardware that you may use.
+
+ 
+
+SECTION 13:  YOUR RESPONSIBILITY
+
+ 
+
+13.1. You are fully responsible for the decisions you make to use the Platform to provide the Delivery Services. You are fully responsible for any losses and/or claims arising from the use of the Platform for the provision of the Delivery Services, either by you or any other parties, in a manner that is contrary to these Terms of Service or Applicable Laws, including, but not limited to, anti-money laundering, anti-terrorism financing, criminal activity, fraud in any form (including, but not limited to, phishing and/or social engineering activities), violation of intellectual property rights, and/or other activities that harm us, the public and/or any other party or which can or is deemed to damage our reputation.
+
+ 
+
+13.2. You expressly defend, indemnify and release our Indemnified Parties from any and all obligations, consequences, losses whether material or immaterial, from all kinds of demands, costs (including attorney fees), lawsuit, legal liability or other legal action whether in a civil suit or any criminal charges experienced by you, which arise or may arise in the event of or in connection with:
+
+ 
+
+(a) your violation of these Terms of Service or Applicable Laws;
+
+ 
+
+(b) your performance or provision of the Delivery Services;
+
+ 
+
+(c) your use of the Platform;
+
+ 
+
+(d) any tax obligations, demands and/or fines charged to you and/or to us or our Affiliates in connection with your income that arises due to the performance of the Delivery Services or that arises due to your error or negligence to comply with your tax obligations pursuant to Applicable Laws;
+
+ 
+
+(e) any claim or suit which states that you are an employee, worker, agent or representative or our Affiliate, any claim or suit from other parties, legal entities, regulators, government authorities, which is based on an employment, agency or representative relationship, including, but not limited to, with respect to wages, contributions to the employees provident fund and or other payment obligations under Applicable Laws; or
+
+ 
+
+(f) any misinterpretation and/or your disagreement with respect to the Delivery Partner Service Fee.
+
+ 
+
+13.3. In connection with the above and subject to these Terms of Service, we may, at our absolute discretion, make any adjustments, including deductions, to the Delivery Partner Wallet.
+
+ 
+
+13.4. You acknowledge that Shopee may implement a penalty scheme for its Delivery Partners wherein Delivery Partners shall, at Shopee’s absolute discretion, receive penalty points from Shopee for carrying out any conduct which is deemed to be restricted or prohibited by Shopee (including, but not limited to, the Prohibited Activities). Shopee may at any time, analyse the penalty points given to you or your conduct, and may, at its absolute discretion, take all appropriate actions against you, including, but not limited to, blocking, restricting or suspending your access to or use of the Platform or your provision of the Delivery Services without any notice or compensation to you.
+
+ 
+
+SECTION 14:  INTERNET DELAYS
+
+ 
+
+14.1. THE PLATFORM MAY BE SUBJECT TO LIMITATIONS, DELAYS, AND OTHER PROBLEMS INHERENT IN THE USE OF THE INTERNET AND ELECTRONIC COMMUNICATIONS, INCLUDING, BUT NOT LIMITED TO, THE DEVICE USED BY YOU OR THE CUSTOMER BEING FAULTY, NOT CONNECTED, OUT OF RANGE, SWITCHED OFF OR NOT FUNCTIONING. SHOPEE EXCLUDES ALL LIABILITY FOR ANY DAMAGES AND/OR LOSSES ARISING, SUFFERED OR INCURRED BY ANY PERSON IN CONNECTION WITH THE OCCURRENCE OF SUCH PROBLEMS INHERENT IN THE USE OF THE INTERNET AND ELECTRONIC COMMUNICATIONS.
+
+ 
+
+SECTION 15:  DURATION AND TERMINATION
+
+ 
+
+15.1. These Terms of Service will continue until terminated in accordance with the terms set out therein.
+
+ 
+
+15.2. We may terminate these Terms of Service:
+
+(a) at any time, with prior notification to the Delivery Partner without assigning any reason;
+
+(b) immediately, with prior notification to the Delivery Partner, if the Delivery Partner violates any term of these Terms of Service, including Shopee Policies, without prejudice to any other rights and remedies available to Shopee;
+
+(c) immediately, with prior notification to the Delivery Partner, if the Delivery Partner violates other agreements with us, our Affiliates or other third parties (and/or their Affiliates) who cooperate with us to provide Item(s) and/or services to Delivery Partners and/or Customers;
+
+(d) at any time, with prior notification, if the Delivery Partner is unfit or unable to provide Delivery Service for a long period of time for whatever reason; or
+
+(e) at any time, with prior notification, if the Delivery Partner commits an alleged criminal act or the Delivery Partner is found guilty of a criminal offence by a court in Malaysia or in any other jurisdiction.
+
+ 
+
+15.3. The Delivery Partner shall on termination of these Terms of Service:
+
+(a) immediately delete the Platform application from the Delivery Partner's mobile device;
+
+(b) immediately stop providing the Delivery Services;
+
+(c) immediately return all Equipment to Shopee;
+
+(d) not use reference to Shopee and/or ShopeeFood for any purposes; and
+
+(e) immediately, settle any obligation to pay any money owed to Shopee, our Affiliates and/or other third parties (and/or their Affiliates) who cooperate with us to provide Items, goods and/or services to Delivery Partners and/or the Customer pursuant to these Terms of Service (and, for this purpose, Shopee reserves the right to deduct the relevant amount from Your Delivery Partner's Wallet as provided in Section 5 of these Terms of Service).
+
+ 
+
+15.4. If there are still rights and obligations under these Terms of Service that have not been resolved by the Delivery Partner and/or Shopee respectively, then the related provisions in these Terms of Service will remain valid and binding until the respective rights and obligations are completed by the Delivery Partner and/or Shopee respectively. The other provisions in these Terms of Service which are intended to survive termination of these Terms of Service shall remain valid and binding on the Delivery Partner.
+
+ 
+
+SECTION 16:  LIMITATION OF LIABILITY
+
+ 
+
+16.1. SHOPEE AND/OR ITS LICENSORS SHALL NOT BE LIABLE WHETHER IN CONTRACT, WARRANTY, TORT (INCLUDING, BUT NOT LIMITED TO, NEGLIGENCE (WHETHER ACTIVE, PASSIVE OR IMPUTED), PRODUCT LIABILITY, STRICT LIABILITY OR OTHER THEORY), OR OTHER CAUSE OF ACTION AT LAW, IN EQUITY, BY STATUTE OR OTHERWISE, FOR ANY LOSS, DAMAGE OR INJURY, WHETHER DIRECT OR INDIRECT, WHICH MAY BE INCURRED BY YOU, ANY CUSTOMER OR MERCHANT, INCLUDING, BUT NOT LIMITED TO: (a) ANY LOSS, DAMAGE OR INJURY ARISING OUT OF, OR IN ANY WAY CONNECTED WITH THE PLATFORM; (b) THE USE OR INABILITY TO USE THE PLATFORM; OR (c) AS A RESULT OF ANY RELATIONSHIP OR TRANSACTION BETWEEN YOU AND ANY CUSTOMER, MERCHANT, ADVERTISER OR SPONSOR WHOSE ADVERTISING APPEARS ON THE PLATFORM OR IS REFERRED TO BY THE PLATFORM, EVEN IF SHOPEE AND/OR ITS LICENSORS HAVE BEEN PREVIOUSLY ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+ 
+
+16.2. SHOPEE DOES NOT REPRESENT OR WARRANT TO YOU THAT IT ASSESSES OR MONITORS THE SUITABILITY, LEGALITY, ABILITY, MOVEMENT OR LOCATION OF ANY CUSTOMERS AND YOU EXPRESSLY WAIVE AND RELEASE SHOPEE FROM ANY AND ALL LIABILITY, CLAIMS OR DAMAGES ARISING FROM OR IN ANY WAY RELATED TO THE CUSTOMERS AND/OR MERCHANTS.
+
+ 
+
+16.3. NOTHING IN THESE TERMS OF SERVICE SHALL LIMIT OR EXCLUDE ANY LIABILITY FOR DEATH OR PERSONAL INJURY CAUSED BY SHOPEE’S NEGLIGENCE, FOR FRAUD OR FOR ANY OTHER LIABILITY ON THE PART OF SHOPEE THAT CANNOT BE LAWFULLY LIMITED AND/OR EXCLUDED UNDER APPLICABLE LAWS.
+
+ 
+
+16.4. SHOPEE SHALL NOT BE A PARTY TO ANY DISPUTES OR NEGOTIATION OF DISPUTES BETWEEN YOU AND THE CUSTOMERS AND/OR MERCHANTS.
+
+ 
+
+SECTION 17:  NOTICE
+
+ 
+
+17.1. Any notices and communications in relation to these Terms of Service shall be made in writing through the Platform, registered postal mail or other electronic communications media (“Notice”). The Notice may be sent to you electronically via Push Notification (PN) on the Platform, or via SMS to your mobile phone number given by you or linked with the Platform and/or other electronic communication media, and it shall be considered to have been received by you at the time of transmission. Any Notice sent to you by (a) registered postal mail shall be considered to have been received by you within seven (7) days after the date of posting, (b) email, Push Notification (PN) on the Platform, SMS shall be considered to have been received by you at the time of transmission.
+
+ 
+
+SECTION 18:  FORCE MAJEURE
+
+ 
+
+18.1. The non-performance of either Shopee or you of any obligations under these Terms of Service shall be excused to the extent and during the period that performance is rendered impossible by strike, fire, flood, earthquakes, governmental acts or orders or restrictions, failure of suppliers, or contractors, or any other reason where failure to perform is beyond the reasonable control and is not caused by the negligence of the non-performing party.
+
+ 
+
+SECTION 19:  ASSIGNMENT
+
+ 
+
+19.1. Unless otherwise stated herein, these Terms of Service as modified from time to time may not be assigned by you without the prior written approval of Shopee, but may be assigned without your consent by Shopee. Any purported assignment by you in violation of this section shall be void.
+
+ 
+
+SECTION 20:  DISPUTE RESOLUTION
+
+ 
+
+20.1. These Terms of Service shall be governed by and construed in accordance with the laws of Malaysia. Any dispute, controversy, claim or causes of action arising out of or in connection with these Terms of Service against or relating to Shopee shall be referred to and finally resolved by arbitration administered by the Asian International Arbitration Centre (“AIAC”) in accordance with the Arbitration Rules of the AIAC (“Rules”) for the time being in force, which rules are deemed to be incorporated by reference in this clause. The number of arbitrators shall be one (1) arbitrator who shall be jointly appointed by you and Shopee (“Arbitrator”). If you and Shopee are unable to agree on an arbitrator, the Arbitrator shall be appointed by the Director of the AIAC in accordance with the Rules. Any arbitration award shall be made in writing and shall be final and binding on you and Shopee. The place and seat of the arbitration shall be Kuala Lumpur, Malaysia. The language to be used in the arbitration proceedings shall be the English language and the fees of the Arbitrator shall be borne equally by you and Shopee, provided that the Arbitrator may require that such fees be borne in such other manner as the Arbitrator determines is required in order for this arbitration clause to be enforceable under Applicable Laws. 
+
+ 
+
+20.2. These Terms of Service and the rights and obligations of you and Shopee under these Terms of Service shall remain in full force and effect pending the award in any arbitration proceeding hereunder, save for the part in dispute and is to be determined in the arbitration proceeding.
+
+ 
+
+SECTION 21:  GENERAL
+
+ 
+
+21.1. Nothing contained in these Terms of Service shall be construed as creating any agency, partnership, or other form of joint enterprise between you and Shopee, nor does it authorise you to incur any costs or liabilities on Shopee’s behalf. 
+
+ 
+
+21.2. If any provision of these Terms of Service is held to be invalid or unenforceable, the legality, validity and enforceability of the remaining provisions shall not be affected or impaired.
+
+ 
+
+21.3. The failure of Shopee to enforce any right or provision in these Terms of Service shall not constitute a waiver of such right or provision.
+
+ 
+
+21.4. The provisions set forth in these Terms of Service and any agreements and policies included or referred to in these Terms of Service constitute the entire agreement and understanding of the parties with respect to the Delivery Services, and the Platform and supersede any previous agreement or understanding between the parties in relation to such subject matter.
+
+ 
+
+21.5. Unless provided otherwise in these Terms of Service, you agree that we may do any of the following, at any time, without notice:
+
+ 
+
+(a) modify, suspend or terminate operation of or access to the Platform, or any portion of the Platform, or take any necessary step or action (including issuing any penalty points, warnings and/or suspending or terminating access to your account and/or the availability of any Item(s) or services), for any reason, including but not limited to your violation of these Terms of Service, Shopee Policies or Applicable Laws;
+
+ 
+
+(b) modify or change any applicable policies or terms, including, but not limited to these Terms of Service and Shopee Policies by posting the revised policy or terms on the Platform. Your continued use of the Platform after the revised policy or terms has been posted on the Platform shall constitute your acceptance of the revisions; and
+
+ 
+
+(c) interrupt the operation of the Platform or any portion of the Platform (including access to your account and/or the availability of any Item(s) or services), as necessary to perform routine or non-routine maintenance, error correction, or other changes. We shall not be required to compensate you for any such suspension or termination.
+
+ 
+
+21.6. Save for the parties who are indemnified pursuant to the indemnification provisions set out herein, these Term of Service do not give rights to any third parties who are not party to these Terms of Service.
+
+ 
+
+21.7. Shopee reserves all rights not expressly granted herein. 
+
+ 
+
+21.8. These Terms of Service are solely for your and our benefit and are not for the benefit of any other person or entity, except for Shopee's Affiliates (and each of Shopee's and its Affiliates' respective successors and assigns).
+
+ 
+
+I HAVE READ THESE TERMS OF SERVICE AND AGREE TO ALL OF THE TERMS CONTAINED ABOVE AND ANY REVISION TO THE SAME HEREAFTER. BY USING THE PLATFORM AND/OR DELIVERING ANY ITEM(S) ON THE PLATFORM, I GIVE MY IRREVOCABLE ACCEPTANCE OF AND CONSENT TO BE BOUND BY THESE TERMS OF SERVICE.
+
+ 
+
+Last updated: 24 August 2023

@@ -12,8 +12,9 @@ log = get_logger("tools.policy")
 
 @tool
 def search_policy(query: str) -> dict[str, Any]:
-    """Search the demo policy knowledge base (SRC-001: Shopee Malaysia Refunds and
-    Return Policy — a demonstration reference, not Olist seller policy).
+    """Search the demo policy knowledge base: Shopee Malaysia platform policies
+    (refunds & returns SRC-001, terms of service, privacy, prohibited items, vouchers,
+    and others) — a demonstration reference, not Olist seller policy.
 
     Returns matching excerpts with citations like [SRC-001 §2.1]. If nothing is
     relevant enough, returns below_threshold=true and the model must say it has
