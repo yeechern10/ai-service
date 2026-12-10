@@ -1,6 +1,11 @@
 """Retrieval-metrics eval: gold clause labels -> real pgvector retrieval -> metrics.
 
-No LLM involved: deterministic and nearly free. Each query is ranked ONCE at
+Query rewriting follows the settings, and the DEFAULT is now rewrite + HyDE in
+combined mode (D-022): every query first goes through the DeepSeek rewriter
+(PAID, not deterministic); cases may carry a `history` of earlier turns
+(evals/retrieval_multiturn.jsonl). For the deterministic, no-LLM raw-text
+baseline set QUERY_REWRITE=false QUERY_HYDE=false (that is the only run that
+writes docs/retrieval-eval.md; rewrite runs write a suffixed file). Each query is ranked ONCE at
 --k (default 10); every (top_k, threshold) setting in the sweep is computed
 offline from those scores. When Langfuse is configured the run is logged as a
 Langfuse experiment on the dataset mirror of evals/retrieval.jsonl, with
@@ -13,7 +18,8 @@ Usage:
         [--run-name NAME] [--no-langfuse] [--write-docs]
 
 Override the evaluated production setting via env, e.g. RETRIEVAL_TOP_K=3,
-RAG_STRATEGY="naive rag", HYBRID_GATE=query.
+RAG_STRATEGY="naive rag", HYBRID_GATE=query, QUERY_REWRITE=true, QUERY_HYDE=true.
+To compare all four rewrite configurations side by side use scripts/run_rewrite_eval.py.
 """
 
 import argparse
@@ -24,18 +30,21 @@ from pathlib import Path
 
 from sqlalchemy import text
 
+from ai_service.agent.llm import make_llm
+from ai_service.agent.query_rewrite import make_query_rewriter
 from ai_service.config import get_settings
 from ai_service.db.engine import make_owner_engine
 from ai_service.evals.dataset import (
-    GOLD_DOC_IDS,
-    RETRIEVAL_DATASET,
     content_hash,
     git_sha,
     load_jsonl,
+    retrieval_dataset_name,
     retrieval_params,
+    rewrite_label,
     strategy_label,
     sync_langfuse_dataset,
 )
+from ai_service.evals.rewrite import rank_case
 from ai_service.logging import configure_logging, get_logger
 from ai_service.ops.tracing import flush_langfuse, get_langfuse
 from ai_service.rag.metrics import (
@@ -48,7 +57,6 @@ from ai_service.rag.metrics import (
     recommend_threshold,
     sweep,
 )
-from ai_service.rag.retriever import rank_chunks
 
 EXPERIMENT_NAME = "retrieval-eval"
 SCORE_PREFIX = "retrieval/"  # groups these scores in Langfuse filters/columns
@@ -79,28 +87,42 @@ def fmt(v) -> str:
     return f"{v:.3f}" if isinstance(v, float) else str(v)
 
 
-def run_local(cases: list[dict], k: int) -> dict[str, QueryResult]:
+def run_local(cases: list[dict], k: int, settings, rewriter) -> dict[str, QueryResult]:
     results = {}
     for case in cases:
-        chunks = rank_chunks(case["query"], k=k, doc_ids=GOLD_DOC_IDS)
-        results[case["id"]] = to_result(case, [(c.clause_no, round(c.score, 4)) for c in chunks])
+        rc = rank_case(case, k=k, settings=settings, rewriter=rewriter)
+        results[case["id"]] = to_result(case, rc.ranked)
     return results
 
 
-def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_hash: str):
+def run_langfuse(
+    lf, cases, k, settings, run_name: str, run_meta: dict, source_hash: str, rewriter,
+    dataset_name: str, source: str,
+):
     from langfuse import Evaluation
 
-    items = sync_langfuse_dataset(lf, cases, dataset_name=RETRIEVAL_DATASET, source_hash=source_hash)
+    items = sync_langfuse_dataset(
+        lf, cases, dataset_name=dataset_name, source_hash=source_hash, source=source
+    )
+    by_case_id = {c["id"]: c for c in cases}
     top_k, thr, mode = settings.retrieval_top_k, settings.similarity_threshold, settings.gate_mode
 
     def task(*, item, **_):
-        query = item.input["query"]
+        case = by_case_id[item.metadata["case_id"]]
         with lf.start_as_current_observation(
-            name="retrieve_policy", as_type="retriever", input={"query": query, "k": k}
+            name="retrieve_policy", as_type="retriever", input={"query": case["query"], "k": k}
         ) as span:
-            chunks = rank_chunks(query, k=k, doc_ids=GOLD_DOC_IDS)
-            ranked = [(c.clause_no, round(c.score, 4)) for c in chunks]
+            rc = rank_case(case, k=k, settings=settings, rewriter=rewriter)
+            ranked = rc.ranked
             served = gate(ranked, top_k, thr, mode)
+            rewrite_meta = {}
+            if rc.rewrite is not None:
+                rewrite_meta = {
+                    "rewritten_query": rc.rewrite.query,
+                    "hyde": rc.rewrite.hyde_passage is not None,
+                    "rewrite_llm_calls": rc.rewrite.llm_calls,
+                    "rewrite_ms": rc.rewrite_ms,
+                }
             span.update(
                 output={"ranked": ranked, "served": served},
                 metadata={
@@ -108,6 +130,7 @@ def run_langfuse(lf, cases, k, settings, run_name: str, run_meta: dict, source_h
                     "rag_strategy": settings.rag_strategy,
                     "rrf_vector_weight": settings.rrf_vector_weight,
                     "rrf_bm25_weight": settings.rrf_bm25_weight,
+                    **rewrite_meta,
                 },
             )
         return {"ranked": ranked, "served": served}
@@ -181,6 +204,7 @@ def main() -> int:
     log = get_logger("retrieval_eval")
     s = get_settings()
     dataset = Path(args.dataset)
+    lf_dataset = retrieval_dataset_name(dataset)
     cases = load_jsonl(dataset)
     k = max(args.k, s.retrieval_top_k, *SWEEP_KS)
     source_hash = content_hash(dataset)
@@ -198,14 +222,21 @@ def main() -> int:
         f"k={s.retrieval_top_k} t={s.similarity_threshold} | {stamp}"
     )
 
+    rewriter = make_query_rewriter(make_llm(s), s) if (s.query_rewrite or s.query_hyde) else None
+    if rewriter is not None:
+        print(f"NOTE: query rewriting is on ({strategy_label(s)}): this run calls DeepSeek "
+              f"({s.deepseek_model}) for every query — paid and not deterministic.")
     started = time.perf_counter()
     lf = None if args.no_langfuse else get_langfuse(s)
     url = None
     if lf is not None:
-        results, url = run_langfuse(lf, cases, k, s, run_name, run_meta, source_hash)
+        results, url = run_langfuse(
+            lf, cases, k, s, run_name, run_meta, source_hash, rewriter,
+            dataset_name=lf_dataset, source=dataset.as_posix(),
+        )
     else:
         log.info("langfuse_disabled_running_locally")
-        results = run_local(cases, k)
+        results = run_local(cases, k, s, rewriter)
     elapsed = time.perf_counter() - started
     ordered = [results[c["id"]] for c in cases if c["id"] in results]
 
@@ -214,6 +245,8 @@ def main() -> int:
     rec = recommend_threshold(rows, s.retrieval_top_k, args.max_false_answer_rate)
 
     print_report(current, rows, rec, ordered, s, run_meta, args.max_false_answer_rate, elapsed, url)
+    if url:
+        print(f"  (Langfuse UI: Datasets -> {lf_dataset} -> runs; scores prefixed {SCORE_PREFIX!r})")
     if args.write_docs:
         write_docs(current, rows, rec, ordered, s, run_meta, args.max_false_answer_rate, stamp)
     flush_langfuse()
@@ -304,7 +337,6 @@ def print_report(current, rows, rec, ordered, s, meta, max_far, elapsed, url) ->
     print("\n" + rec_line(rec, max_far, s))
     if url:
         print(f"\nLangfuse retrieval experiment: {url}")
-        print(f"  (Langfuse UI: Datasets -> {RETRIEVAL_DATASET} -> runs; scores prefixed {SCORE_PREFIX!r})")
 
 
 def write_docs(current, rows, rec, ordered, s, meta, max_far, stamp) -> None:
@@ -314,7 +346,8 @@ def write_docs(current, rows, rec, ordered, s, meta, max_far, stamp) -> None:
         f"Run: {stamp} UTC · {len(ordered)} queries "
         f"({sum(r.kind == 'positive' for r in ordered)} positive / "
         f"{sum(r.kind == 'negative' for r in ordered)} negative) · {strategy_label(s)} · "
-        f"real pgvector + {s.embedding_model} · no LLM",
+        f"real pgvector + {s.embedding_model} · "
+        + ("no LLM" if not (s.query_rewrite or s.query_hyde) else f"query rewriting via {s.deepseek_model}"),
         "",
         "Params: " + " · ".join(f"`{k}={v}`" for k, v in meta.items()),
         "",
@@ -343,7 +376,9 @@ def write_docs(current, rows, rec, ordered, s, meta, max_far, stamp) -> None:
         *miss_lines(ordered, s),
         "",
     ]
-    Path("docs/retrieval-eval.md").write_text("\n".join(lines), encoding="utf-8")
+    # Rewrite runs never overwrite the no-LLM baseline doc.
+    suffix = rewrite_label(s).replace("+", "-").replace("/", "-")
+    Path(f"docs/retrieval-eval{suffix}.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":

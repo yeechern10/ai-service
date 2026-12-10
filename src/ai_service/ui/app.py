@@ -10,6 +10,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 
 from ai_service.agent.graph import build_graph
 from ai_service.agent.llm import make_llm
+from ai_service.agent.query_rewrite import make_query_rewriter
 from ai_service.agent.router import make_llm_classifier
 from ai_service.config import get_settings
 from ai_service.db.engine import get_app_engine
@@ -37,6 +38,7 @@ def build_runtime_graph(**overrides):
     """Wire the real graph: DeepSeek LLM, Postgres checkpointer (app role).
 
     `overrides` go to build_graph (e.g. the answer eval's SRC-001-only retriever).
+    The policy query rewriter follows settings.query_rewrite / query_hyde (None when both off).
     """
     settings = get_settings()
     # One-time checkpointer table setup as owner (tables land in the app schema);
@@ -48,6 +50,7 @@ def build_runtime_graph(**overrides):
     atexit.register(lambda: saver_cm.__exit__(None, None, None))
 
     llm = make_llm(settings)
+    overrides.setdefault("query_rewriter", make_query_rewriter(llm, settings))
     return build_graph(llm=llm, classifier=make_llm_classifier(llm), checkpointer=checkpointer, **overrides)
 
 

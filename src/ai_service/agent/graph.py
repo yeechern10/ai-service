@@ -4,10 +4,12 @@ One graph, intent-routed. Every external dependency is injected so tests can
 substitute fakes (no LLM/DB needed for graph unit tests):
 
     build_graph(llm=..., classifier=..., reason_classifier=..., retriever=...,
-                refund_retriever=..., order_tools=..., checkpointer=...)
+                refund_retriever=..., query_rewriter=..., order_tools=..., checkpointer=...)
 
 `retriever` (policy Q&A) searches every registered policy; `refund_retriever`
 is limited to the refunds policy SRC-001, the only basis of the refund workflow.
+`query_rewriter` (optional, policy Q&A only) rewrites the query and/or adds a
+HyDE passage before retrieval; None (the default) retrieves on the raw message.
 
 Topology:
 
@@ -67,6 +69,7 @@ def build_graph(
     checkpointer: BaseCheckpointSaver | None = None,
     retriever=search_policy,
     refund_retriever=search_refund_policy,
+    query_rewriter=None,
     order_tools=None,
     refund_order_lookup=None,
     refund_executor=None,
@@ -77,7 +80,7 @@ def build_graph(
     builder = StateGraph(AgentState)
     builder.add_node("guardrail_input", guardrail_input)
     builder.add_node("router", make_router_node(classifier))
-    builder.add_node("retrieve_policy", make_retrieve_policy_node(retriever))
+    builder.add_node("retrieve_policy", make_retrieve_policy_node(retriever, query_rewriter))
     builder.add_node("order_agent", make_order_agent_node(llm, tools))
     builder.add_node("order_tools", ToolNode(tools))
     builder.add_node("answer", make_answer_node(llm))

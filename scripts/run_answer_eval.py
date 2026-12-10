@@ -15,7 +15,9 @@ Usage:
     uv run python scripts/run_answer_eval.py [--calibrate] [--calibrate-only]
         [--dataset evals/retrieval.jsonl] [--run-name NAME] [--no-langfuse] [--write-docs]
 
-Costs ~2 DeepSeek calls per case (answer + judge). Not part of pytest.
+Costs ~2 DeepSeek calls per case (answer + judge), plus one query-rewrite call per
+policy question with the default config (rewrite + HyDE combined, D-022; set
+QUERY_REWRITE=false QUERY_HYDE=false for the raw-text baseline). Not part of pytest.
 """
 
 import argparse

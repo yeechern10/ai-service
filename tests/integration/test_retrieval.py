@@ -86,3 +86,38 @@ def test_hybrid_ranking_carries_cosine_and_fused_scores():
     assert all(-1.0 <= c.score <= 1.0 for c in chunks)  # cosine, not RRF
     fused = [c.fused_score or 0.0 for c in chunks]
     assert fused == sorted(fused, reverse=True)
+
+
+# --- HyDE: the passage orders candidates, the query alone is gated --------------
+
+ON_TOPIC_PASSAGE = (
+    "Where the Seller delivered a damaged, faulty, incomplete or wrong Item, the Seller "
+    "will bear the Buyer's forward and return shipping fees."
+)
+
+
+def _key(c):
+    return (c.doc_id, c.clause_no, c.content)
+
+
+def test_search_passage_keeps_query_cosine_as_score(settings):
+    query = "who pays to send a damaged item back?"
+    baseline = {_key(c): c.score for c in rank_chunks(query, k=200, doc_ids=("SRC-001",), settings=settings)}
+    with_passage = rank_chunks(
+        query, k=5, doc_ids=("SRC-001",), search_passage=ON_TOPIC_PASSAGE, settings=settings
+    )
+    assert with_passage
+    for c in with_passage:
+        assert c.score == pytest.approx(baseline[_key(c)], abs=1e-5)
+
+
+def test_on_topic_passage_cannot_carry_nonsense_query_through_gate(settings):
+    """HyDE-only: a generated policy-like passage must never satisfy the gate by itself."""
+    query = "what is the airspeed velocity of an unladen swallow?"
+    chunks = rank_chunks(query, k=5, doc_ids=("SRC-001",), search_passage=ON_TOPIC_PASSAGE, settings=settings)
+    if settings.rag_strategy == "naive rag":
+        # the passage really drives the order: shipping-fee clause 7 ranks first
+        assert chunks[0].clause_no is not None and chunks[0].clause_no.startswith("7")
+    result = search_policy(query, search_passage=ON_TOPIC_PASSAGE, settings=settings)
+    assert result.below_threshold
+    assert result.chunks == []

@@ -6,6 +6,10 @@ Two strategies (settings.rag_strategy):
   Rank Fusion. Chunks are returned in fused order but `score` is ALWAYS the
   cosine similarity, so the credibility gate keeps one meaning across strategies.
 
+Optional HyDE (`search_passage`): candidates are ORDERED by the passage's
+embedding, but `score` stays the cosine against the query, so model-written
+text can never satisfy the gate on its own.
+
 If nothing clears SIMILARITY_THRESHOLD (per settings.gate_mode), the caller gets
 below_threshold=True and must fall back honestly ("no reliable policy basis")
 instead of letting the LLM improvise (PRD 6.2 credibility gate).
@@ -27,7 +31,7 @@ from ai_service.config import Settings, get_settings
 from ai_service.db.engine import get_app_engine
 from ai_service.db.models import EMBEDDING_DIM
 from ai_service.rag.bm25 import BM25Index
-from ai_service.rag.embeddings import embed_query
+from ai_service.rag.embeddings import embed_passages, embed_query
 
 # The refund workflow (eligibility, citations, templated text) is built on the
 # refunds policy alone; it must never ground on another document.
@@ -67,14 +71,17 @@ _QUERY = """
     FROM app.knowledge_chunks c
     JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
     WHERE d.status = 'active'{doc_filter}
-    ORDER BY c.embedding <=> :qvec
+    ORDER BY c.embedding <=> :svec
     LIMIT :k
 """
+# :qvec scores (gate), :svec ranks. They are the same vector unless HyDE is on.
 _QVEC = bindparam("qvec", type_=Vector(EMBEDDING_DIM))
-QUERY_SQL = text(_QUERY.format(doc_filter="")).bindparams(_QVEC)
-QUERY_SQL_DOCS = text(_QUERY.format(doc_filter=" AND c.doc_id = ANY(:doc_ids)")).bindparams(_QVEC)
+_SVEC = bindparam("svec", type_=Vector(EMBEDDING_DIM))
+QUERY_SQL = text(_QUERY.format(doc_filter="")).bindparams(_QVEC, _SVEC)
+QUERY_SQL_DOCS = text(_QUERY.format(doc_filter=" AND c.doc_id = ANY(:doc_ids)")).bindparams(_QVEC, _SVEC)
 
-# Vector top-n candidates plus the BM25 candidates, each with its cosine score.
+# Vector top-n candidates plus the BM25 candidates, each with its cosine score
+# (against :qvec) and its ranking similarity (against :svec).
 # :doc_ids NULL searches every active document.
 HYBRID_SQL = text("""
     WITH vec AS (
@@ -83,18 +90,19 @@ HYBRID_SQL = text("""
         JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
         WHERE d.status = 'active'
           AND (CAST(:doc_ids AS text[]) IS NULL OR c.doc_id = ANY(CAST(:doc_ids AS text[])))
-        ORDER BY c.embedding <=> :qvec
+        ORDER BY c.embedding <=> :svec
         LIMIT :n
     )
     SELECT c.id::text AS id,
            c.doc_id, d.title AS doc_title, d.jurisdiction, c.clause_no, c.section_title, c.content,
-           1 - (c.embedding <=> :qvec) AS score
+           1 - (c.embedding <=> :qvec) AS score,
+           1 - (c.embedding <=> :svec) AS rank_score
     FROM app.knowledge_chunks c
     JOIN app.knowledge_documents d ON d.doc_id = c.doc_id
     WHERE d.status = 'active'
       AND (CAST(:doc_ids AS text[]) IS NULL OR c.doc_id = ANY(CAST(:doc_ids AS text[])))
       AND (c.id IN (SELECT id FROM vec) OR c.id = ANY(CAST(:bm25_ids AS uuid[])))
-""").bindparams(_QVEC)
+""").bindparams(_QVEC, _SVEC)
 
 CORPUS_FINGERPRINT_SQL = text("""
     SELECT md5(COALESCE(string_agg(c.id::text || ':' || c.content_hash, ',' ORDER BY c.id), ''))
@@ -177,21 +185,21 @@ def _bm25_corpus(conn, engine: Engine, s: Settings) -> _Corpus:
 
 
 def _to_chunk(row, **extra) -> RetrievedChunk:
-    fields = {c: row[c] for c in row if c not in ("score", "id")}
+    fields = {c: row[c] for c in row if c not in ("score", "id", "rank_score")}
     return RetrievedChunk(score=float(row["score"]), **fields, **extra)
 
 
-def _rank_naive(conn, vec, k: int, doc_ids: Sequence[str] | None) -> list[RetrievedChunk]:
+def _rank_naive(conn, vec, svec, k: int, doc_ids: Sequence[str] | None) -> list[RetrievedChunk]:
     if doc_ids is None:
-        sql, params = QUERY_SQL, {"qvec": vec, "k": k}
+        sql, params = QUERY_SQL, {"qvec": vec, "svec": svec, "k": k}
     else:
-        sql, params = QUERY_SQL_DOCS, {"qvec": vec, "k": k, "doc_ids": list(doc_ids)}
+        sql, params = QUERY_SQL_DOCS, {"qvec": vec, "svec": svec, "k": k, "doc_ids": list(doc_ids)}
     rows = conn.execute(sql, params).mappings().all()
     return [_to_chunk(r) for r in rows]
 
 
 def _rank_hybrid(
-    conn, engine: Engine, query: str, vec, k: int, doc_ids: Sequence[str] | None, s: Settings
+    conn, engine: Engine, query: str, vec, svec, k: int, doc_ids: Sequence[str] | None, s: Settings
 ) -> list[RetrievedChunk]:
     n = max(s.hybrid_candidates, k)
     corpus = _bm25_corpus(conn, engine, s)
@@ -201,12 +209,12 @@ def _rank_hybrid(
         allowed = {i for i, d in enumerate(corpus.doc_ids) if d in wanted}
     bm25_ids = [corpus.ids[i] for i, _ in corpus.index.top(query, n, allowed=allowed)]
     params = {
-        "qvec": vec, "n": n, "bm25_ids": bm25_ids,
+        "qvec": vec, "svec": svec, "n": n, "bm25_ids": bm25_ids,
         "doc_ids": list(doc_ids) if doc_ids is not None else None,
     }
     rows = conn.execute(HYBRID_SQL, params).mappings().all()
     by_id = {r["id"]: r for r in rows}
-    vector_ids = [r["id"] for r in sorted(rows, key=lambda r: -float(r["score"]))][:n]
+    vector_ids = [r["id"] for r in sorted(rows, key=lambda r: -float(r["rank_score"]))][:n]
     bm25_ids = [i for i in bm25_ids if i in by_id]  # drop chunks deactivated since indexing
     fused = rrf_fuse(
         [vector_ids, bm25_ids], k=s.rrf_k, weights=[s.rrf_vector_weight, s.rrf_bm25_weight]
@@ -219,22 +227,26 @@ def rank_chunks(
     *,
     k: int,
     doc_ids: Sequence[str] | None = None,
+    search_passage: str | None = None,
     settings: Settings | None = None,
     engine: Engine | None = None,
 ) -> list[RetrievedChunk]:
     """Top-k chunks in the configured strategy's order, with NO threshold applied.
 
     `doc_ids` limits the search to those documents; None searches every active one.
-    `score` is cosine similarity in both strategies. The eval harness ranks once
-    at a large k and derives every (top_k, threshold) combination offline.
+    `search_passage` (HyDE) is embedded as a passage and used only to ORDER the
+    vector candidates; BM25 still matches `query`. `score` is always the cosine
+    against `query`, in both strategies. The eval harness ranks once at a large k
+    and derives every (top_k, threshold) combination offline.
     """
     s = settings or get_settings()
     eng = engine or get_app_engine()
     vec = embed_query(query, s)
+    svec = embed_passages([search_passage])[0] if search_passage else vec
     with eng.connect() as conn:
         if s.rag_strategy == "hybrid rag":
-            return _rank_hybrid(conn, eng, query, vec, k, doc_ids, s)
-        return _rank_naive(conn, vec, k, doc_ids)
+            return _rank_hybrid(conn, eng, query, vec, svec, k, doc_ids, s)
+        return _rank_naive(conn, vec, svec, k, doc_ids)
 
 
 def apply_gate(chunks: list[RetrievedChunk], threshold: float, mode: GateMode) -> list[RetrievedChunk]:
@@ -249,11 +261,15 @@ def search_policy(
     query: str,
     *,
     doc_ids: Sequence[str] | None = None,
+    search_passage: str | None = None,
     settings: Settings | None = None,
     engine: Engine | None = None,
 ) -> RetrievalResult:
     s = settings or get_settings()
-    chunks = rank_chunks(query, k=s.retrieval_top_k, doc_ids=doc_ids, settings=s, engine=engine)
+    chunks = rank_chunks(
+        query, k=s.retrieval_top_k, doc_ids=doc_ids, search_passage=search_passage,
+        settings=s, engine=engine,
+    )
     best = max((c.score for c in chunks), default=None)
     passing = apply_gate(chunks, s.similarity_threshold, s.gate_mode)
     return RetrievalResult(chunks=passing, best_score=best, below_threshold=not passing)
