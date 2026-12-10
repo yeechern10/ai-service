@@ -27,14 +27,17 @@ HEADER_MD = """
 # Olist Demo Store — AI Customer Service
 
 **Demo notices:** order data is *Olist historical sample data (2016-2018)*, not a live store ·
-policy answers reference *Shopee Malaysia's Refunds and Return Policy (SRC-001)* for
-demonstration only — not Olist seller policy · refunds are *simulated*; nothing real is charged
-or refunded.
+policy answers reference *Shopee Malaysia platform policies* (Refunds and Return Policy
+SRC-001, terms of service, privacy and more) for demonstration only — not Olist seller policy ·
+refunds are *simulated*; nothing real is charged or refunded.
 """
 
 
-def build_runtime_graph():
-    """Wire the real graph: DeepSeek LLM, Postgres checkpointer (app role)."""
+def build_runtime_graph(**overrides):
+    """Wire the real graph: DeepSeek LLM, Postgres checkpointer (app role).
+
+    `overrides` go to build_graph (e.g. the answer eval's SRC-001-only retriever).
+    """
     settings = get_settings()
     # One-time checkpointer table setup as owner (tables land in the app schema);
     # the runtime saver then connects as the least-privilege app role.
@@ -45,7 +48,7 @@ def build_runtime_graph():
     atexit.register(lambda: saver_cm.__exit__(None, None, None))
 
     llm = make_llm(settings)
-    return build_graph(llm=llm, classifier=make_llm_classifier(llm), checkpointer=checkpointer)
+    return build_graph(llm=llm, classifier=make_llm_classifier(llm), checkpointer=checkpointer, **overrides)
 
 
 def create_app(graph=None) -> gr.Blocks:

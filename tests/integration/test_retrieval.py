@@ -1,4 +1,7 @@
-"""Retrieval integration tests: real pgvector + embedding model + ingested SRC-001.
+"""Retrieval integration tests: real pgvector + embedding model + ingested policies.
+
+Refund-clause checks use search_refund_policy (SRC-001 only, as the refund flow
+does); policy Q&A search_policy spans every ingested policy.
 
 Every test runs under both strategies (naive and hybrid). Skipped automatically
 when the DB is down (conftest) or the policy is not ingested.
@@ -9,7 +12,7 @@ from sqlalchemy import text
 
 from ai_service.config import get_settings
 from ai_service.db.engine import get_owner_engine
-from ai_service.rag.retriever import rank_chunks, search_policy
+from ai_service.rag.retriever import rank_chunks, search_policy, search_refund_policy
 
 pytestmark = pytest.mark.integration
 
@@ -30,8 +33,18 @@ def settings(request):
     return get_settings().model_copy(update={"rag_strategy": request.param})
 
 
+def _ingested(doc_id: str) -> bool:
+    with get_owner_engine().connect() as conn:
+        return (
+            conn.execute(
+                text("SELECT COUNT(*) FROM app.knowledge_chunks WHERE doc_id = :d"), {"d": doc_id}
+            ).scalar_one()
+            > 0
+        )
+
+
 def test_damaged_item_query_hits_clause_21(settings):
-    result = search_policy("my item arrived damaged, can I get a refund?", settings=settings)
+    result = search_refund_policy("my item arrived damaged, can I get a refund?", settings=settings)
     assert not result.below_threshold
     clause = result.chunks[0].clause_no
     assert clause is not None and clause.startswith("2.1")
@@ -46,16 +59,30 @@ def test_nonsense_query_falls_below_threshold(settings):
 
 
 def test_shipping_fee_query_hits_clause_7(settings):
-    result = search_policy("who pays the return shipping fee?", settings=settings)
+    result = search_refund_policy("who pays the return shipping fee?", settings=settings)
     assert not result.below_threshold
     assert any(c.clause_no is not None and c.clause_no.startswith("7") for c in result.chunks)
 
 
+def test_policy_qa_search_reaches_other_policies(settings):
+    if not _ingested("SRC-005"):
+        pytest.skip("SRC-005 not ingested — run scripts/ingest_policy.py")
+    result = search_policy("am I allowed to sell used cosmetics on Shopee?", settings=settings)
+    assert not result.below_threshold
+    assert result.chunks[0].doc_id == "SRC-005"  # Prohibited and Restricted Items Policy
+
+
+def test_refund_search_never_leaves_src001(settings):
+    result = search_refund_policy("am I allowed to sell used cosmetics on Shopee?", settings=settings)
+    assert all(c.doc_id == "SRC-001" for c in result.chunks)
+
+
 def test_hybrid_ranking_carries_cosine_and_fused_scores():
     s = get_settings().model_copy(update={"rag_strategy": "hybrid rag"})
-    chunks = rank_chunks("return shipping fee", k=5, settings=s)
+    chunks = rank_chunks("return shipping fee", k=5, doc_ids=("SRC-001",), settings=s)
     assert len(chunks) == 5
     assert all(c.fused_score is not None and c.id for c in chunks)
+    assert all(c.doc_id == "SRC-001" for c in chunks)  # BM25 candidates respect doc_ids too
     assert all(-1.0 <= c.score <= 1.0 for c in chunks)  # cosine, not RRF
     fused = [c.fused_score or 0.0 for c in chunks]
     assert fused == sorted(fused, reverse=True)

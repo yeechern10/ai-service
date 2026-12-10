@@ -86,3 +86,68 @@ def test_deterministic_reparse():
 
 def test_reasonable_chunk_count(chunks):
     assert 20 <= len(chunks) <= 60  # item-level chunks (2.1(a)-(l) etc.) grow the count
+
+
+# --- Other Shopee Policies layouts (synthetic, so the tests don't depend on capture text) ---
+
+
+def _parse(text: str):
+    return parse_policy(text, doc_id="SRC-X", doc_title="Test Policy")
+
+
+def test_section_word_headers_and_trailing_dot_clauses():
+    text = "Test Policy\nSECTION 1: GENERAL TERMS\n\n1.1. Welcome to the platform.\n\n1.2. Policies apply.\n"
+    chunks = _parse(text)
+    assert [c.clause_no for c in chunks] == ["1.1", "1.2"]
+    assert chunks[0].section_title == "GENERAL TERMS"
+    assert "Welcome to the platform." in chunks[0].content
+
+
+def test_flat_numbered_list_keeps_each_sentence():
+    text = (
+        "Test Policy\nThis programme is run with a partner.\n\n"
+        "1. This service is offered by the partner;\n\n2. Shopee decides eligibility.\n"
+    )
+    chunks = _parse(text)
+    by_clause = {c.clause_no: c.content for c in chunks}
+    assert "Test Policy" not in by_clause["intro"].split(": ", 1)[1]  # title line dropped
+    assert "run with a partner" in by_clause["intro"]
+    assert "offered by the partner" in by_clause["1"]
+    assert "decides eligibility" in by_clause["2"]
+
+
+def test_sentence_section_keeps_its_lead_in_with_items():
+    text = "1. The Seller agrees that:\n(a) first duty;\n(b) second duty.\n"
+    chunks = {c.clause_no: c.content for c in _parse(text)}
+    assert "The Seller agrees that:" in chunks["1"]
+    assert "first duty" in chunks["1(a)"] and "The Seller agrees that:" in chunks["1(a)"]
+
+
+def test_restarting_numbering_under_group_headings_is_qualified():
+    text = (
+        "Test Policy\n(A) RIGHTS\n\n1. We may review listings.\n\n"
+        "(B) PERMITTED ITEMS\n\n1. Drinking utensils.\n\n2. Tableware.\n"
+    )
+    chunks = _parse(text)
+    assert [c.clause_no for c in chunks] == ["A.1", "B.1", "B.2"]
+    assert chunks[1].section_title == "PERMITTED ITEMS"
+
+
+def test_every_captured_policy_parses_with_unique_keys():
+    for path in sorted(POLICY_PATH.parent.glob("*.txt")):
+        chunks = parse_policy(path.read_text(encoding="utf-8"), doc_id="SRC-X", doc_title="T")
+        assert chunks, path.name
+        keys = [(c.clause_no, c.chunk_idx) for c in chunks]
+        assert len(keys) == len(set(keys)), path.name
+        assert all(len(c.clause_no) <= 16 for c in chunks), path.name  # knowledge_chunks.clause_no
+
+
+def test_roman_numeral_list_splits_into_items_with_section_lead_in():
+    text = (
+        "Test Policy\n2. LIST OF PROHIBITED ITEMS\n\n(i) Animal products;\n\n(ii) Artifacts;\n\n"
+        "(iii) Used cosmetics;\n\na. Listings with medicinal claims are also restricted.\n"
+    )
+    chunks = {c.clause_no: c.content for c in _parse(text)}
+    assert "Used cosmetics" in chunks["2(iii)"] and "LIST OF PROHIBITED ITEMS" in chunks["2(iii)"]
+    assert "Artifacts" in chunks["2(ii)"] and "Used cosmetics" not in chunks["2(ii)"]
+    assert "medicinal claims" in chunks["2"]  # trailing note stays clause-level framing

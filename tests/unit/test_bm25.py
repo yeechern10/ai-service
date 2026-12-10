@@ -46,6 +46,16 @@ def test_empty_corpus():
     assert idx.top("refund", 5) == []
 
 
+def test_top_allowed_filters_results_but_keeps_corpus_idf():
+    docs = ["refund policy", "refund counterfeit", "counterfeit items banned"]
+    idx = BM25Index(docs)
+    full = dict(idx.top("counterfeit refund", 3))
+    limited = idx.top("counterfeit refund", 3, allowed={0, 1})
+    assert [i for i, _ in limited] == [1, 0]
+    assert all(score == pytest.approx(full[i]) for i, score in limited)  # same IDF
+    assert idx.top("counterfeit", 3, allowed=set()) == []
+
+
 def test_top_respects_n_and_is_deterministic():
     idx = BM25Index(["refund xx", "refund yy", "refund zz"])
     top = idx.top("refund", 2)

@@ -8,7 +8,7 @@ retriever builds one index per process from the active chunks.
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 
 # Words, plus dotted clause numbers ("2.1", "7.3") kept whole so a query that
 # names a clause matches it lexically.
@@ -53,9 +53,19 @@ class BM25Index:
             out.append(s)
         return out
 
-    def top(self, query: str, n: int) -> list[tuple[int, float]]:
-        """Best-first (doc index, score), zero-score docs excluded."""
+    def top(
+        self, query: str, n: int, *, allowed: Container[int] | None = None
+    ) -> list[tuple[int, float]]:
+        """Best-first (doc index, score), zero-score docs excluded.
+
+        `allowed` restricts results to those doc indices (IDF still comes from
+        the whole corpus)."""
         ranked = sorted(
-            ((i, s) for i, s in enumerate(self.scores(query)) if s > 0), key=lambda x: (-x[1], x[0])
+            (
+                (i, s)
+                for i, s in enumerate(self.scores(query))
+                if s > 0 and (allowed is None or i in allowed)
+            ),
+            key=lambda x: (-x[1], x[0]),
         )
         return ranked[:n]
