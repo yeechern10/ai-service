@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Refund workflow: consent before execution</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f5f5f0; --ink: #17251f; --muted: #66726b; --soft: #59665d;
+      --accent: #477c2a; --link: #2f5f7a;
+      --display: Manrope, 'DM Sans', sans-serif; --sans: 'DM Sans', system-ui, sans-serif;
+      --mono: 'DM Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink);
+           padding: 3rem 2rem; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 1280px; margin: 0 auto; min-width: 0; }
+    .header { display: grid; grid-template-columns: 1.45fr .55fr; gap: 48px; align-items: end;
+              padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid #d9dfd8; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; font: 11px var(--mono);
+               text-transform: uppercase; letter-spacing: .09em; color: #59715d; margin-bottom: 1rem; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: #719458; }
+    h1 { font: 600 clamp(2rem, 3.4vw + 1rem, 3.4rem)/1 var(--display); letter-spacing: -.065em; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .subtitle { font: 12px/1.7 var(--mono); color: #647168; padding-left: 24px; border-left: 1px solid #d9dfd8; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+    .cards { display: grid; grid-template-columns: 1.1fr 1fr .9fr; gap: 1rem; margin-top: 1.5rem; }
+    @media (max-width: 860px) { .cards, .header { grid-template-columns: 1fr; } }
+    .card { background: #fafaf7; border: 1px solid #d9dfd8; border-radius: 6px; padding: 1.25rem 1.4rem; }
+    .card-header { display: flex; align-items: center; gap: .6rem; padding-bottom: .8rem;
+                   margin-bottom: .8rem; border-bottom: 1px solid #e7ebe5; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.accent { background: var(--accent); } .dot.link { background: var(--link); } .dot.muted { background: var(--muted); }
+    .card h3 { font: 700 1rem var(--display); letter-spacing: -.03em; }
+    .card ul { list-style: none; display: grid; gap: .45rem; }
+    .card li { position: relative; padding-left: 1.1rem; font-size: .8125rem; line-height: 1.55; color: #35443a; }
+    .card li::before { content: "↗"; position: absolute; left: 0; color: #669147; }
+    code { font: .75rem var(--mono); color: var(--soft); }
+    .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: 2rem;
+              padding-top: 1.25rem; border-top: 1px solid #d9dfd8; font: 11px var(--mono); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <p class="eyebrow">Flowchart · refund workflow</p>
+        <h1>Refund workflow: <em>consent before execution</em></h1>
+      </div>
+      <p class="subtitle">Seven graph nodes between a refund request and a simulated refund. The LLM only picks a reason code; every decision after that is code, and every exit is a templated reply.</p>
+    </div>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="refund-workflow-title refund-workflow-desc">
+        <title id="refund-workflow-title">Refund workflow: consent before execution</title>
+        <desc id="refund-workflow-desc">Flowchart of the simulated refund workflow: collect, order lookup, policy retrieval and a code-based eligibility check lead to an interrupt for user consent, and only a confirmed request reaches the idempotent execute step; every other outcome ends in a templated reply.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#66726b"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#477c2a"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2f5f7a"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(23,37,31,0.10)"/></pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f0"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <path d="M 180,280 H 236" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 372,280 H 428" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 564,280 H 620" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 708,280 H 764" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 900,280 H 956" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 1044,280 H 1100" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 112,312 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 304,312 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 496,312 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 664,324 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 1000,324 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 1168,312 V 504" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="716" y="260" width="28" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="730" y="269" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <rect x="1052" y="260" width="28" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="1066" y="269" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <rect x="120" y="400" width="52" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="146" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLARIFY</text>
+        <rect x="312" y="400" width="60" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="342" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NOT FOUND</text>
+        <rect x="504" y="400" width="68" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="538" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BELOW GATE</text>
+        <rect x="672" y="400" width="68" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="706" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NO · HUMAN</text>
+        <rect x="1008" y="400" width="44" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="1030" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CANCEL</text>
+        <rect x="1176" y="400" width="68" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="1210" y="409" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SIM RESULT</text>
+        <rect x="44" y="248" width="136" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="44" y="248" width="136" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="52" y="256" width="20" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="62" y="265" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">01</text>
+        <text x="112" y="288" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">refund_collect</text>
+        <text x="112" y="302" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">LLM: reason code</text>
+        <rect x="236" y="248" width="136" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="236" y="248" width="136" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="244" y="256" width="20" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="254" y="265" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">02</text>
+        <text x="304" y="288" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">order_lookup</text>
+        <text x="304" y="302" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">olist · read-only</text>
+        <rect x="428" y="248" width="136" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="428" y="248" width="136" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="436" y="256" width="20" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="446" y="265" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">03</text>
+        <text x="496" y="288" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">policy_retrieve</text>
+        <text x="496" y="302" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">SRC-001 · gate 0.55</text>
+        <polygon points="664,236 708,280 664,324 620,280" fill="#f5f5f0"/>
+        <polygon points="664,236 708,280 664,324 620,280" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <text x="664" y="282" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Eligible?</text>
+        <text x="664" y="296" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">code</text>
+        <rect x="764" y="248" width="136" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="764" y="248" width="136" height="64" rx="6" fill="rgba(71,124,42,0.08)" stroke="#477c2a" stroke-width="1"/>
+        <rect x="772" y="256" width="20" height="12" rx="2" fill="transparent" stroke="rgba(71,124,42,0.50)" stroke-width="0.8"/>
+        <text x="782" y="265" fill="#477c2a" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">04</text>
+        <text x="832" y="288" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">refund_confirm</text>
+        <text x="832" y="302" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">interrupt · sha256 key</text>
+        <polygon points="1000,236 1044,280 1000,324 956,280" fill="#f5f5f0"/>
+        <polygon points="1000,236 1044,280 1000,324 956,280" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <text x="1000" y="282" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Confirm?</text>
+        <text x="1000" y="296" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">user</text>
+        <rect x="1100" y="248" width="136" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="1100" y="248" width="136" height="64" rx="6" fill="rgba(71,124,42,0.08)" stroke="#477c2a" stroke-width="1"/>
+        <rect x="1108" y="256" width="20" height="12" rx="2" fill="transparent" stroke="rgba(71,124,42,0.50)" stroke-width="0.8"/>
+        <text x="1118" y="265" fill="#477c2a" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">05</text>
+        <text x="1168" y="288" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">refund_execute</text>
+        <text x="1168" y="302" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">ON CONFLICT DO NOTHING</text>
+        <rect x="44" y="504" width="1192" height="56" rx="20" fill="#f5f5f0"/>
+        <rect x="44" y="504" width="1192" height="56" rx="20" fill="rgba(23,37,31,0.03)" stroke="rgba(23,37,31,0.30)" stroke-width="1"/>
+        <text x="640" y="530" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">refund_respond → END</text>
+        <text x="640" y="545" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">templated text only · labelled as a simulation</text>
+        <text x="664" y="140" fill="#66726b" font-size="14" font-style="italic" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">services/eligibility.py decides — the window is 15 days on the dataset clock</text>
+        <path d="M 664,152 V 224" fill="none" stroke="rgba(23,37,31,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="664" cy="228" r="2" fill="#66726b"/>
+        <text x="1236" y="188" fill="#477c2a" font-size="14" font-style="italic" font-family="'DM Sans', system-ui, sans-serif" text-anchor="end">execute is reachable only through the confirmed edge</text>
+        <path d="M 1168,200 V 240" fill="none" stroke="rgba(71,124,42,0.50)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="1168" cy="242" r="2" fill="#477c2a"/>
+        <line x1="44" y1="656" x2="1236" y2="656" stroke="rgba(23,37,31,0.10)" stroke-width="0.8"/>
+        <text x="44" y="676" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="124" y="668" width="14" height="10" rx="2" fill="rgba(71,124,42,0.08)" stroke="#477c2a" stroke-width="1"/>
+        <text x="144" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Consent + idempotent write</text>
+        <rect x="304" y="668" width="14" height="10" rx="2" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <text x="324" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Graph node</text>
+        <polygon points="411,666 418,673 411,680 404,673" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <text x="424" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Decision</text>
+        <rect x="492" y="668" width="22" height="10" rx="5" fill="rgba(23,37,31,0.03)" stroke="rgba(23,37,31,0.30)" stroke-width="1"/>
+        <text x="520" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Terminal</text>
+        <line x1="588" y1="673" x2="616" y2="673" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="624" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Transition</text>
+      </svg>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-header"><span class="dot accent"></span><h3>Consent before execution</h3></div>
+        <ul><li><code>refund_confirm</code> calls <code>interrupt()</code>; the UI resumes with the user's choice</li><li>The pause is checkpointed in Postgres, so it survives a restart</li><li><code>refund_execute</code> re-checks <code>confirmed</code> before writing</li></ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="dot link"></span><h3>Idempotent by construction</h3></div>
+        <ul><li>Key <code>sha256(order_id|reason_code)</code> is built before the interrupt</li><li><code>INSERT … ON CONFLICT DO NOTHING</code> into <code>app.refunds</code></li><li>Double clicks and resumes create exactly one row</li></ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="dot muted"></span><h3>Honest exits</h3></div>
+        <ul><li>Unknown orders: one byte-identical NOT_FOUND</li><li>Below the 0.55 gate: no policy basis, no guess</li><li>Past the 15-day demo window: human review, never default-approve</li></ul>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Refunds are simulations · Olist data is historical (2016–2018) and anonymized</span>
+      <span>Window anchored to the dataset clock, not wall time</span>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>One LangGraph graph, three slices</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f5f5f0; --ink: #17251f; --muted: #66726b; --soft: #59665d;
+      --accent: #477c2a; --link: #2f5f7a;
+      --display: Manrope, 'DM Sans', sans-serif; --sans: 'DM Sans', system-ui, sans-serif;
+      --mono: 'DM Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink);
+           padding: 3rem 2rem; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 1280px; margin: 0 auto; min-width: 0; }
+    .header { display: grid; grid-template-columns: 1.45fr .55fr; gap: 48px; align-items: end;
+              padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid #d9dfd8; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; font: 11px var(--mono);
+               text-transform: uppercase; letter-spacing: .09em; color: #59715d; margin-bottom: 1rem; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: #719458; }
+    h1 { font: 600 clamp(2rem, 3.4vw + 1rem, 3.4rem)/1 var(--display); letter-spacing: -.065em; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .subtitle { font: 12px/1.7 var(--mono); color: #647168; padding-left: 24px; border-left: 1px solid #d9dfd8; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+    .cards { display: grid; grid-template-columns: 1.1fr 1fr .9fr; gap: 1rem; margin-top: 1.5rem; }
+    @media (max-width: 860px) { .cards, .header { grid-template-columns: 1fr; } }
+    .card { background: #fafaf7; border: 1px solid #d9dfd8; border-radius: 6px; padding: 1.25rem 1.4rem; }
+    .card-header { display: flex; align-items: center; gap: .6rem; padding-bottom: .8rem;
+                   margin-bottom: .8rem; border-bottom: 1px solid #e7ebe5; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.accent { background: var(--accent); } .dot.link { background: var(--link); } .dot.muted { background: var(--muted); }
+    .card h3 { font: 700 1rem var(--display); letter-spacing: -.03em; }
+    .card ul { list-style: none; display: grid; gap: .45rem; }
+    .card li { position: relative; padding-left: 1.1rem; font-size: .8125rem; line-height: 1.55; color: #35443a; }
+    .card li::before { content: "↗"; position: absolute; left: 0; color: #669147; }
+    code { font: .75rem var(--mono); color: var(--soft); }
+    .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: 2rem;
+              padding-top: 1.25rem; border-top: 1px solid #d9dfd8; font: 11px var(--mono); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <p class="eyebrow">Architecture · ai-service</p>
+        <h1>One LangGraph graph, <em>three slices</em></h1>
+      </div>
+      <p class="subtitle">An AI customer-service demo over the Olist dataset: RAG policy Q&amp;A, order tracking via tool calls, and a human-in-the-loop simulated refund.</p>
+    </div>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">One LangGraph graph, three slices</title>
+        <desc id="architecture-desc">Architecture of the AI customer-service demo: a Gradio UI feeds one LangGraph graph whose router sends turns to policy Q&amp;A, an order agent or the refund workflow, backed by DeepSeek and a Postgres database with olist and app schemas.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#66726b"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#477c2a"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2f5f7a"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(23,37,31,0.10)"/></pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f0"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <rect x="136" y="172" width="856" height="264" rx="8" fill="rgba(23,37,31,0.02)" stroke="rgba(23,37,31,0.10)" stroke-width="0.8"/>
+        <rect x="152" y="176" width="124" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="214" y="185" fill="#59665d" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">LANGGRAPH · ONE GRAPH</text>
+        <rect x="136" y="480" width="536" height="128" rx="8" fill="rgba(23,37,31,0.02)" stroke="rgba(23,37,31,0.10)" stroke-width="0.8"/>
+        <rect x="340" y="484" width="128" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="404" y="493" fill="#59665d" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">POSTGRES 16 · PGVECTOR</text>
+        <path d="M 564,132 V 204" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 480,236 H 252 Q 244,236 244,244 V 340" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 564,268 V 340" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 648,236 H 876 Q 884,236 884,244 V 340" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 992,304 H 1072" fill="none" stroke="#2f5f7a" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 244,404 V 512" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 564,404 V 512" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 856,404 V 536 Q 856,544 848,544 H 648" fill="none" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 912,404 V 624 Q 912,632 904,632 H 252 Q 244,632 244,624 V 576" fill="none" stroke="#477c2a" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="574" y="144" width="60" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="604" y="153" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT TURN</text>
+        <rect x="1004" y="284" width="60" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="1034" y="293" fill="#2f5f7a" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LLM CALLS</text>
+        <rect x="254" y="448" width="80" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="294" y="457" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TOP-5 · 0.55</text>
+        <rect x="574" y="448" width="72" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="610" y="457" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SELECT ONLY</text>
+        <rect x="716" y="524" width="80" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="756" y="533" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ORDER LOOKUP</text>
+        <rect x="500" y="612" width="100" height="12" rx="2" fill="#f5f5f0"/>
+        <text x="550" y="621" fill="#477c2a" font-size="8" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SRC-001 + INSERT</text>
+        <rect x="480" y="68" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="480" y="68" width="168" height="64" rx="6" fill="rgba(102,114,107,0.10)" stroke="#59665d" stroke-width="1"/>
+        <rect x="488" y="76" width="20" height="12" rx="2" fill="transparent" stroke="rgba(89,102,93,0.40)" stroke-width="0.8"/>
+        <text x="498" y="85" fill="#59665d" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="564" y="108" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Gradio 5</text>
+        <text x="564" y="122" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">chat · confirm · ops tab</text>
+        <rect x="480" y="204" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="480" y="204" width="168" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="488" y="212" width="36" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="506" y="221" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GRAPH</text>
+        <text x="564" y="244" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Guardrail → Router</text>
+        <text x="564" y="258" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">intent: heuristic + LLM</text>
+        <rect x="160" y="340" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="160" y="340" width="168" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="168" y="348" width="28" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="182" y="357" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RAG</text>
+        <text x="244" y="380" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Policy Q&amp;A</text>
+        <text x="244" y="394" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">rewrite+HyDE · 30 docs</text>
+        <rect x="480" y="340" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="480" y="340" width="168" height="64" rx="6" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <rect x="488" y="348" width="36" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.40)" stroke-width="0.8"/>
+        <text x="506" y="357" fill="#17251f" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TOOLS</text>
+        <text x="564" y="380" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Order agent</text>
+        <text x="564" y="394" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">tool calls · read-only</text>
+        <rect x="800" y="340" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="800" y="340" width="168" height="64" rx="6" fill="rgba(71,124,42,0.08)" stroke="#477c2a" stroke-width="1"/>
+        <rect x="808" y="348" width="32" height="12" rx="2" fill="transparent" stroke="rgba(71,124,42,0.50)" stroke-width="0.8"/>
+        <text x="824" y="357" fill="#477c2a" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HITL</text>
+        <text x="884" y="380" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">Refund workflow</text>
+        <text x="884" y="394" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">code eligibility · consent</text>
+        <rect x="1072" y="272" width="160" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="1072" y="272" width="160" height="64" rx="6" fill="rgba(23,37,31,0.03)" stroke="rgba(23,37,31,0.30)" stroke-width="1"/>
+        <rect x="1080" y="280" width="28" height="12" rx="2" fill="transparent" stroke="rgba(23,37,31,0.22)" stroke-width="0.8"/>
+        <text x="1094" y="289" fill="#59665d" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="1152" y="312" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">DeepSeek</text>
+        <text x="1152" y="326" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">deepseek-chat · T=0</text>
+        <rect x="160" y="512" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="160" y="512" width="168" height="64" rx="6" fill="rgba(23,37,31,0.05)" stroke="#66726b" stroke-width="1"/>
+        <rect x="168" y="520" width="28" height="12" rx="2" fill="transparent" stroke="rgba(102,114,107,0.50)" stroke-width="0.8"/>
+        <text x="182" y="529" fill="#66726b" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+        <text x="244" y="552" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">app schema</text>
+        <text x="244" y="566" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">chunks · refunds · ckpts</text>
+        <rect x="480" y="512" width="168" height="64" rx="6" fill="#f5f5f0"/>
+        <rect x="480" y="512" width="168" height="64" rx="6" fill="rgba(23,37,31,0.05)" stroke="#66726b" stroke-width="1"/>
+        <rect x="488" y="520" width="36" height="12" rx="2" fill="transparent" stroke="rgba(102,114,107,0.50)" stroke-width="0.8"/>
+        <text x="506" y="529" fill="#66726b" font-size="7" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OLIST</text>
+        <text x="564" y="552" fill="#17251f" font-size="12" font-weight="600" font-family="'DM Sans', system-ui, sans-serif" text-anchor="middle">olist schema</text>
+        <text x="564" y="566" fill="#66726b" font-size="9" font-family="'DM Mono', ui-monospace, monospace" text-anchor="middle">2016–18 · SELECT-only</text>
+        <text x="1072" y="404" fill="#66726b" font-size="14" font-style="italic" font-family="'DM Sans', system-ui, sans-serif">The LLM never decides</text>
+        <text x="1072" y="424" fill="#66726b" font-size="14" font-style="italic" font-family="'DM Sans', system-ui, sans-serif">a refund: eligibility is</text>
+        <text x="1072" y="444" fill="#66726b" font-size="14" font-style="italic" font-family="'DM Sans', system-ui, sans-serif">deterministic code.</text>
+        <path d="M 1068,396 H 992 Q 984,396 984,388 V 380" fill="none" stroke="rgba(23,37,31,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="984" cy="380" r="2" fill="#66726b"/>
+        <line x1="44" y1="656" x2="1236" y2="656" stroke="rgba(23,37,31,0.10)" stroke-width="0.8"/>
+        <text x="44" y="676" fill="#66726b" font-size="8" font-family="'DM Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="124" y="668" width="14" height="10" rx="2" fill="rgba(71,124,42,0.08)" stroke="#477c2a" stroke-width="1"/>
+        <text x="144" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Focal: money path</text>
+        <rect x="260" y="668" width="14" height="10" rx="2" fill="#ffffff" stroke="#17251f" stroke-width="1"/>
+        <text x="280" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Graph node</text>
+        <rect x="360" y="668" width="14" height="10" rx="2" fill="rgba(23,37,31,0.05)" stroke="#66726b" stroke-width="1"/>
+        <text x="380" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Store</text>
+        <rect x="436" y="668" width="14" height="10" rx="2" fill="rgba(23,37,31,0.03)" stroke="rgba(23,37,31,0.30)" stroke-width="1"/>
+        <text x="456" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">External API</text>
+        <rect x="544" y="668" width="14" height="10" rx="2" fill="rgba(102,114,107,0.10)" stroke="#59665d" stroke-width="1"/>
+        <text x="564" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">User-facing</text>
+        <line x1="648" y1="673" x2="676" y2="673" stroke="#477c2a" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="684" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Refund path</text>
+        <line x1="768" y1="673" x2="796" y2="673" stroke="#2f5f7a" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="804" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">HTTP API</text>
+        <line x1="872" y1="673" x2="900" y2="673" stroke="#66726b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="908" y="676" fill="#66726b" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif">Call / query</text>
+      </svg>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-header"><span class="dot accent"></span><h3>The money path is code</h3></div>
+        <ul><li>Eligibility is decided in <code>services/eligibility.py</code>, never by the LLM</li><li><code>interrupt()</code> waits for consent; execute is reachable only via the confirmed edge</li><li>Idempotency key <code>sha256(order_id|reason)</code>, <code>ON CONFLICT DO NOTHING</code></li></ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="dot link"></span><h3>Retrieval with a gate</h3></div>
+        <ul><li>One DeepSeek call rewrites the query and writes a HyDE passage</li><li>pgvector top-5; the 0.55 gate scores the query, never the passage</li><li>Below the gate: a templated fallback, not a guess</li></ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="dot muted"></span><h3>Least privilege</h3></div>
+        <ul><li><code>ai_app</code>: SELECT on <code>olist.*</code>, INSERT/UPDATE on <code>app.*</code></li><li>Customer identity comes from server config, not tool arguments</li><li>Unknown orders return one identical NOT_FOUND</li></ul>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Olist data is historical (2016–2018) and anonymized · refunds are simulated</span>
+      <span>Human handoff and Langfuse omitted</span>
+    </div>
+  </div>
+</body>
+</html>
