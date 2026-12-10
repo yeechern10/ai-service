@@ -56,14 +56,14 @@ def test_zero_bm25_weight_reduces_to_vector_order():
 HYBRID_KEYS = {"hybrid_candidates", "rrf_k", "rrf_vector_weight", "rrf_bm25_weight", "bm25_k1", "bm25_b"}
 BASE_KEYS = {
     "rag_strategy", "hybrid_gate", "gate_mode", "chunk_strategy",
-    "top_k", "similarity_threshold", "embedding_model",
+    "top_k", "similarity_threshold", "embedding_model", "query_rewrite", "query_hyde",
 }
 
 
 def test_retrieval_params_hybrid_records_every_knob():
     s = Settings(
         _env_file=None, rag_strategy="hybrid rag", hybrid_gate="query",
-        rrf_vector_weight=2.0, rrf_bm25_weight=0.5,
+        rrf_vector_weight=2.0, rrf_bm25_weight=0.5, query_rewrite=False, query_hyde=False,
     )
     p = retrieval_params(s)
     assert set(p) == BASE_KEYS | HYBRID_KEYS
@@ -74,7 +74,9 @@ def test_retrieval_params_hybrid_records_every_knob():
 
 
 def test_retrieval_params_naive_omits_hybrid_knobs():
-    s = Settings(_env_file=None, rag_strategy="naive rag", hybrid_gate="query")
+    s = Settings(
+        _env_file=None, rag_strategy="naive rag", hybrid_gate="query", query_rewrite=False, query_hyde=False
+    )
     p = retrieval_params(s)
     assert set(p) == BASE_KEYS
     assert p["hybrid_gate"] == "-" and p["gate_mode"] == "per_chunk"

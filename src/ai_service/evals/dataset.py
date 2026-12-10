@@ -40,11 +40,22 @@ def git_sha() -> str:
         return "unknown"
 
 
+def rewrite_label(s: Settings) -> str:
+    """'' (no rewriting), '+rewrite', '+hyde', '+rewrite+hyde' or '+rewrite+hyde/combined'."""
+    label = ("+rewrite" if s.query_rewrite else "") + ("+hyde" if s.query_hyde else "")
+    if s.query_rewrite and s.query_hyde and s.query_rewrite_hyde_mode == "combined":
+        label += "/combined"
+    return label
+
+
 def strategy_label(s: Settings) -> str:
-    """Short run-name label, e.g. 'naive rag' or 'hybrid rag/per_chunk/w=2:1'."""
+    """Short run-name label, e.g. 'naive rag', 'naive rag+hyde' or 'hybrid rag/per_chunk/w=2:1'."""
     if s.rag_strategy != "hybrid rag":
-        return s.rag_strategy
-    return f"{s.rag_strategy}/{s.hybrid_gate}/w={s.rrf_vector_weight:g}:{s.rrf_bm25_weight:g}"
+        return s.rag_strategy + rewrite_label(s)
+    return (
+        f"{s.rag_strategy}/{s.hybrid_gate}/w={s.rrf_vector_weight:g}:{s.rrf_bm25_weight:g}"
+        + rewrite_label(s)
+    )
 
 
 def retrieval_params(s: Settings) -> dict[str, str]:
@@ -62,7 +73,15 @@ def retrieval_params(s: Settings) -> dict[str, str]:
         "top_k": str(s.retrieval_top_k),
         "similarity_threshold": str(s.similarity_threshold),
         "embedding_model": s.embedding_model,
+        "query_rewrite": str(s.query_rewrite).lower(),
+        "query_hyde": str(s.query_hyde).lower(),
     }
+    if s.query_rewrite or s.query_hyde:
+        params["rewrite_llm"] = s.deepseek_model
+    if s.query_rewrite:
+        params["query_rewrite_history"] = str(s.query_rewrite_history)
+    if s.query_rewrite and s.query_hyde:
+        params["query_rewrite_hyde_mode"] = s.query_rewrite_hyde_mode
     if hybrid:
         params |= {
             "hybrid_candidates": str(s.hybrid_candidates),
@@ -79,18 +98,36 @@ def item_id(dataset_name: str, case_id: str) -> str:
     return f"{dataset_name}:{case_id}"
 
 
-def sync_langfuse_dataset(langfuse, cases: list[dict], *, dataset_name: str, source_hash: str):
+def retrieval_dataset_name(path: Path) -> str:
+    """One Langfuse dataset per gold file, so different sets never mix in one run-compare view.
+
+    evals/retrieval.jsonl keeps its original name; e.g. retrieval_multiturn.jsonl
+    -> 'rag-retrieval-src001-multiturn'.
+    """
+    stem = path.stem
+    if stem == "retrieval":
+        return RETRIEVAL_DATASET
+    return f"{RETRIEVAL_DATASET}-{stem.removeprefix('retrieval_').replace('_', '-')}"
+
+
+def sync_langfuse_dataset(
+    langfuse, cases: list[dict], *, dataset_name: str, source_hash: str,
+    source: str = "evals/retrieval.jsonl",
+):
     """Upsert every case into the Langfuse dataset; return its items in file order."""
     langfuse.create_dataset(
         name=dataset_name,
-        description="SRC-001 gold set (mirror of evals/retrieval.jsonl)",
-        metadata={"source": "evals/retrieval.jsonl", "content_hash": source_hash},
+        description=f"SRC-001 gold set (mirror of {source})",
+        metadata={"source": source, "content_hash": source_hash},
     )
     for case in cases:
+        item_input = {"query": case["query"]}
+        if case.get("history"):
+            item_input["history"] = case["history"]
         langfuse.create_dataset_item(
             dataset_name=dataset_name,
             id=item_id(dataset_name, case["id"]),
-            input={"query": case["query"]},
+            input=item_input,
             expected_output={
                 "relevant": case["relevant"],
                 "kind": case["kind"],

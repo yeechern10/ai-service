@@ -55,6 +55,24 @@ class Settings(BaseSettings):
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
     chunk_strategy: str = "clause-level chunk"  # lettered items (2.1(a)...) split into own chunks
+    # Query rewriting for policy Q&A (independent, combinable). Refund workflow and order
+    # tools never use them. DEFAULT (D-022): both on, combined mode, at the unchanged 0.55
+    # gate — one extra DeepSeek call (~1.1-1.3 s) per policy question. Set
+    # QUERY_REWRITE=false QUERY_HYDE=false for the raw-text, no-LLM retrieval baseline.
+    #   query_rewrite: rewrite the latest turn + recent history into one standalone
+    #                  search query. The gate then scores THAT query's cosine, so the
+    #                  0.55 threshold is not guaranteed to mean the same as on raw text.
+    #   query_hyde:    rank candidates by an LLM-written hypothetical policy passage
+    #                  (embedded as a passage). The gate still uses the query's cosine,
+    #                  never the passage's, so generated text cannot pass the gate.
+    query_rewrite: bool = True
+    query_hyde: bool = True
+    query_rewrite_history: int = Field(default=6, ge=0)  # earlier messages shown to the rewriter
+    # Only used when query_rewrite AND query_hyde are on.
+    #   sequential: two calls; HyDE is written from the finished rewrite; each step falls back on its own.
+    #   combined:   one JSON call returns {"query", "passage"}: one call and ~0.2-0.4 s cheaper;
+    #               one failure loses both (falls back to raw text, no passage).
+    query_rewrite_hyde_mode: Literal["sequential", "combined"] = "combined"
 
     # Langfuse tracing (optional — disabled unless all three are set)
     langfuse_public_key: SecretStr = SecretStr("")
