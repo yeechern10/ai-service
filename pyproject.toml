@@ -30,6 +30,8 @@ dev = [
     "pytest-mock>=3.14",
     "ruff>=0.14",
     "pre-commit>=4",
+    "ipykernel>=7.4.0",
+    "nbconvert>=7.18.0",
 ]
 
 # CPU-only torch keeps the local embedding model lightweight on Windows
