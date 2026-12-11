@@ -23,7 +23,5 @@ Thumbs.db
 .playwright-mcp/
 
 # for agents
-CLAUDE.md
 plans/
 .claude/worktrees/
-.agent/
