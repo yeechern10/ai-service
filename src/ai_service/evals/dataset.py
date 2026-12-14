@@ -50,11 +50,13 @@ def rewrite_label(s: Settings) -> str:
 
 def strategy_label(s: Settings) -> str:
     """Short run-name label, e.g. 'naive rag', 'naive rag+hyde' or 'hybrid rag/per_chunk/w=2:1'."""
+    rr = f"+rerank({s.rerank_model.rsplit('/', 1)[-1]})" if s.rerank_model else ""
     if s.rag_strategy != "hybrid rag":
-        return s.rag_strategy + rewrite_label(s)
+        return s.rag_strategy + rewrite_label(s) + rr
     return (
         f"{s.rag_strategy}/{s.hybrid_gate}/w={s.rrf_vector_weight:g}:{s.rrf_bm25_weight:g}"
         + rewrite_label(s)
+        + rr
     )
 
 
@@ -82,6 +84,8 @@ def retrieval_params(s: Settings) -> dict[str, str]:
         params["query_rewrite_history"] = str(s.query_rewrite_history)
     if s.query_rewrite and s.query_hyde:
         params["query_rewrite_hyde_mode"] = s.query_rewrite_hyde_mode
+    if s.rerank_model:
+        params |= {"rerank_model": s.rerank_model, "rerank_candidates": str(s.rerank_candidates)}
     if hybrid:
         params |= {
             "hybrid_candidates": str(s.hybrid_candidates),

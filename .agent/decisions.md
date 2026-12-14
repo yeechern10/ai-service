@@ -4,6 +4,24 @@ Newest first. Each entry: what was decided, why, and what it rules out. Record a
 
 ---
 
+## D-025 · 2026-12-13 · Cross-encoder rerank does not help; stays opt-in and off (`RERANK_MODEL=""`)
+- **Decision:** keep `rag/rerank.py` and the `rerank_model` / `rerank_candidates` settings (default off, 20 candidates), but don't enable it. The gate is unchanged: `score` stays the bi-encoder cosine, and the reranker only reorders.
+- **Evidence (`scripts/run_rewrite_eval.py`, git `5544c09`, k=5, t=0.55, 3 repeats for LLM configs; 37 positives, 36 negatives; full report `docs/rerank-eval.md`):**
+
+  | Setup | hit@5 (pooled) | single-turn hit@5 / MRR | multi-turn hit@5 / MRR | negatives FA |
+  |---|---|---|---|---|
+  | raw text (baseline) | 0.595 | 0.731 / 0.635 | 0.273 / 0.227 | 0.542 |
+  | baseline + bge-reranker-base | 0.541 | 0.654 / 0.587 | - | - |
+  | baseline + ms-marco-MiniLM-L6 | 0.568 | 0.692 / 0.572 | - | - |
+  | **combined rewrite+HyDE (default)** | **0.865** | **0.897 / 0.741** | **0.788 / 0.669** | 0.444 |
+  | combined + bge-reranker-base | 0.766 | 0.782 / 0.718 | 0.727 / 0.592 | 0.417 |
+  | combined + MiniLM | 0.802 | 0.808 / 0.721 | 0.788 / 0.545 | 0.444 |
+
+  False-fallback at 0.55 rose from 0.045 (default) to 0.063 with either reranker. Latency (CPU, one no-LLM pass over all three eval files, 73 queries, reranking 20 candidates each): about 8 s baseline, about 337 s with bge (about 4.6 s per query), about 55 s with MiniLM (about 0.75 s per query).
+- **Why:** HyDE already puts the right clause near the top, and the chunks are short, clause-level and heavily overlapping (2.1(a)-(l)). The cross-encoder doesn't reliably prefer the gold clause among near-duplicates, and it was not trained on policy text. The default pipeline's hit@5 and MRR both drop.
+- **Caveat (not acted on):** at each setup's own zero-false-answer threshold, the reranked setups look better (hit@5 0.50 at t=0.68 vs 0.34 at t=0.72, false-fallback about 0.35 vs 0.62). That compares different thresholds chosen on the same small set, and production runs at 0.55, so it isn't evidence for turning rerank on. It could be revisited together with a tuned threshold (roadmap) and more gold queries.
+- **Rules out:** enabling rerank for the current SRC-001 evals. Revisit with gold sets for SRC-002..030, a larger candidate pool, or a domain fine-tuned reranker.
+
 ## D-024 · 2026-12-11 · Hybrid on top of rewrite+HyDE (combined) does not beat naive; naive stays the default
 - **Decision:** `rag_strategy` stays `"naive rag"` with D-022's combined rewrite+HyDE. Hybrid stays opt-in. This closes D-023's open question (hybrid had never been run with rewriting).
 - **Evidence (`run_rewrite_eval.py --configs baseline rewrite+hyde/combined --repeats 5`, the three setups run side by side in the same session, git `a18dd27`, k=5, t=0.55; pooled over 37 positives and 36 negatives):**

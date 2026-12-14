@@ -32,6 +32,7 @@ from ai_service.db.engine import get_app_engine
 from ai_service.db.models import EMBEDDING_DIM
 from ai_service.rag.bm25 import BM25Index
 from ai_service.rag.embeddings import embed_passages, embed_query
+from ai_service.rag.rerank import rerank
 
 # The refund workflow (eligibility, citations, templated text) is built on the
 # refunds policy alone; it must never ground on another document.
@@ -243,10 +244,15 @@ def rank_chunks(
     eng = engine or get_app_engine()
     vec = embed_query(query, s)
     svec = embed_passages([search_passage])[0] if search_passage else vec
+    n = max(s.rerank_candidates, k) if s.rerank_model else k
     with eng.connect() as conn:
         if s.rag_strategy == "hybrid rag":
-            return _rank_hybrid(conn, eng, query, vec, svec, k, doc_ids, s)
-        return _rank_naive(conn, vec, svec, k, doc_ids)
+            chunks = _rank_hybrid(conn, eng, query, vec, svec, n, doc_ids, s)
+        else:
+            chunks = _rank_naive(conn, vec, svec, n, doc_ids)
+    if s.rerank_model:
+        chunks = rerank(query, chunks, s.rerank_model, k)
+    return chunks
 
 
 def apply_gate(chunks: list[RetrievedChunk], threshold: float, mode: GateMode) -> list[RetrievedChunk]:

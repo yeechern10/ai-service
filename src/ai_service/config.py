@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     rrf_bm25_weight: float = Field(default=1.0, ge=0)
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
+    # Optional cross-encoder rerank (experiment, off by default). When `rerank_model` is set,
+    # the first stage fetches `rerank_candidates` chunks, the cross-encoder scores
+    # (query, chunk) pairs and the top `retrieval_top_k` are kept in that order. `score`
+    # (and so the gate) stays the bi-encoder cosine; the reranker only changes order.
+    rerank_model: str = ""
+    rerank_candidates: int = Field(default=20, ge=1)
     chunk_strategy: str = "clause-level chunk"  # lettered items (2.1(a)...) split into own chunks
     # Query rewriting for policy Q&A (independent, combinable). Refund workflow and order
     # tools never use them. DEFAULT (D-022): both on, combined mode, at the unchanged 0.55

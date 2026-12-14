@@ -54,13 +54,20 @@ from ai_service.rag.metrics import (
     sweep,
 )
 
-# name -> (query_rewrite, query_hyde, query_rewrite_hyde_mode)
+BGE_RERANK = "BAAI/bge-reranker-base"
+MINILM_RERANK = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# name -> (query_rewrite, query_hyde, query_rewrite_hyde_mode, rerank_model)
 CONFIGS = {
-    "baseline": (False, False, "sequential"),
-    "rewrite": (True, False, "sequential"),
-    "hyde": (False, True, "sequential"),
-    "rewrite+hyde": (True, True, "sequential"),  # two calls
-    "rewrite+hyde/combined": (True, True, "combined"),  # one json call
+    "baseline": (False, False, "sequential", ""),
+    "rewrite": (True, False, "sequential", ""),
+    "hyde": (False, True, "sequential", ""),
+    "rewrite+hyde": (True, True, "sequential", ""),  # two calls
+    "rewrite+hyde/combined": (True, True, "combined", ""),  # one json call
+    # cross-encoder rerank experiments: same first stage, reordered by a cross-encoder
+    "baseline+rerank-bge": (False, False, "sequential", BGE_RERANK),
+    "baseline+rerank-minilm": (False, False, "sequential", MINILM_RERANK),
+    "combined+rerank-bge": (True, True, "combined", BGE_RERANK),
+    "combined+rerank-minilm": (True, True, "combined", MINILM_RERANK),
 }
 CANDIDATE = "rewrite+hyde/combined"  # the config the decision rule is about
 DEFAULT_DATASETS = [
@@ -90,16 +97,21 @@ def tag_of(case: dict) -> str:
 
 
 def settings_for(name: str, base):
-    rewrite, hyde, mode = CONFIGS[name]
+    rewrite, hyde, mode, rerank_model = CONFIGS[name]
     return base.model_copy(
-        update={"query_rewrite": rewrite, "query_hyde": hyde, "query_rewrite_hyde_mode": mode}
+        update={"query_rewrite": rewrite, "query_hyde": hyde, "query_rewrite_hyde_mode": mode,
+                "rerank_model": rerank_model}
     )
+
+
+def uses_llm(name: str) -> bool:
+    return CONFIGS[name][0] or CONFIGS[name][1]
 
 
 def run_once(name, cases, k, base, llm, price_in, price_out) -> dict:
     """One pass of one config over one dataset."""
     s = settings_for(name, base)
-    rewriter = make_query_rewriter(llm, s) if name != "baseline" else None
+    rewriter = make_query_rewriter(llm, s) if uses_llm(name) else None
     results, rows = [], []
     calls = tok_in = tok_out = failures = 0
     rewrite_ms, retrieval_ms = [], []
@@ -258,7 +270,7 @@ def calibrate(
     out = {}
     for name in configs:
         s = settings_for(name, base)
-        reps = 1 if name == "baseline" else n_repeats
+        reps = n_repeats if uses_llm(name) else 1
         per_rep: list[Repeat] = []
         for rep in range(reps):
             rows = pooled(runs_by_dataset, name, rep, drop_tags)
@@ -362,11 +374,12 @@ def main() -> int:
 
     configure_logging()
     base = get_settings().model_copy(
-        update={"query_rewrite": False, "query_hyde": False, "query_rewrite_hyde_mode": "sequential"}
+        update={"query_rewrite": False, "query_hyde": False, "query_rewrite_hyde_mode": "sequential",
+                "rerank_model": ""}
     )
     k = max(args.k, base.retrieval_top_k)
     grid = parse_range(args.thresholds)
-    llm = make_llm(base) if any(c != "baseline" for c in args.configs) else None
+    llm = make_llm(base) if any(uses_llm(c) for c in args.configs) else None
     if llm is not None:
         print(f"NOTE: non-baseline configs call DeepSeek ({base.deepseek_model}) x{args.repeats} — "
               "paid, not deterministic.", flush=True)
@@ -386,7 +399,7 @@ def main() -> int:
     runs_by_dataset: dict[str, dict[str, list[dict]]] = {p: {c: [] for c in args.configs} for p in datasets}
     for rep in range(args.repeats):
         for name in args.configs:
-            if name == "baseline" and rep > 0:
+            if not uses_llm(name) and rep > 0:
                 continue
             for path, cases in datasets.items():
                 runs_by_dataset[path][name].append(
