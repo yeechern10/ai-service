@@ -21,7 +21,3 @@ Thumbs.db
 
 # Playwright MCP artifacts
 .playwright-mcp/
-
-# for agents
-plans/
-.claude/worktrees/
