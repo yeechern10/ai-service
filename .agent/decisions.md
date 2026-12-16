@@ -4,6 +4,34 @@ Newest first. Each entry: what was decided, why, and what it rules out. Record a
 
 ---
 
+## D-026 · 2026-12-14 · Rewrite + rerank without HyDE is cheaper but worse; default unchanged
+- **Decision:** the default stays combined rewrite+HyDE with no reranker (D-022, D-025). Tested whether dropping HyDE (cheaper, faster) and adding a cross-encoder could match it.
+- **Evidence (`run_rewrite_eval.py`, git `5544c09`, k=5, t=0.55, 3 repeats, 37 positives / 36 negatives; report `docs/rewrite-rerank-eval.md`):**
+
+  | Setup | hit@5 pooled | FF | FA | single-turn hit@5 / MRR | multi-turn hit@5 / MRR |
+  |---|---|---|---|---|---|
+  | raw text | 0.595 | 0.351 | 0.417 | 0.731 / 0.635 | 0.273 / 0.227 |
+  | rewrite | 0.676 | 0.198 | 0.278 | 0.731 / 0.635 | 0.545 / 0.480 |
+  | rewrite + bge | 0.631 | 0.189 | 0.241 | 0.654 / 0.590 | 0.576 / 0.530 |
+  | rewrite + MiniLM | 0.622 | 0.198 | 0.241 | 0.692 / 0.621 | 0.455 / 0.343 |
+  | **combined rewrite+HyDE (default)** | **0.811** | **0.054** | 0.287 | **0.833 / 0.698** | **0.758 / 0.622** |
+
+  The default scored 0.865 pooled hit@5 in the D-025 run and 0.811 here, so LLM run-to-run variance is about 0.05; the 0.13-0.19 gap to the no-HyDE setups is well outside it.
+- **Cost and latency saved by dropping HyDE (one LLM call either way, a shorter prompt and no passage in the output):**
+
+  | | rewrite only | combined | saved |
+  |---|---|---|---|
+  | est. cost per eval file (single-turn, 32 queries) | $0.00258 | $0.00494 | 48% (about $0.00007 per query) |
+  | multi-turn (17) | $0.00156 | $0.00276 | 43% |
+  | negatives (24) | $0.00197 | $0.00364 | 46% |
+  | rewrite call latency | about 350 ms | about 1050 ms | about 700 ms |
+
+  Costs use the script's estimate ($0.28 / $0.42 per 1M tokens). Reranking adds no LLM cost but adds CPU time: the report does not break out retrieval time, but the earlier no-LLM run suggests about 0.75 s per query for MiniLM and about 4.6 s for bge, so bge more than cancels the 0.7 s saved.
+- **Why:** rerank on top of rewrite-only did not help: hit@5 fell from 0.676 to 0.631 (bge) / 0.622 (MiniLM), as in D-025. The only gains were false-answer (0.278 to 0.241) and negatives-file false-answer (0.375 to 0.319). Neither makes up for 0.19 more false fallbacks than the default (0.054).
+- **Rules out:** dropping HyDE to save about $0.00007 and 0.7 s per policy question, with or without a reranker. Revisit only if cost matters more than answer rate, and then use rewrite only (no reranker).
+
+---
+
 ## D-025 · 2026-12-13 · Cross-encoder rerank does not help; stays opt-in and off (`RERANK_MODEL=""`)
 - **Decision:** keep `rag/rerank.py` and the `rerank_model` / `rerank_candidates` settings (default off, 20 candidates), but don't enable it. The gate is unchanged: `score` stays the bi-encoder cosine, and the reranker only reorders.
 - **Evidence (`scripts/run_rewrite_eval.py`, git `5544c09`, k=5, t=0.55, 3 repeats for LLM configs; 37 positives, 36 negatives; full report `docs/rerank-eval.md`):**

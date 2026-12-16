@@ -66,6 +66,8 @@ CONFIGS = {
     # cross-encoder rerank experiments: same first stage, reordered by a cross-encoder
     "baseline+rerank-bge": (False, False, "sequential", BGE_RERANK),
     "baseline+rerank-minilm": (False, False, "sequential", MINILM_RERANK),
+    "rewrite+rerank-bge": (True, False, "sequential", BGE_RERANK),  # no HyDE
+    "rewrite+rerank-minilm": (True, False, "sequential", MINILM_RERANK),
     "combined+rerank-bge": (True, True, "combined", BGE_RERANK),
     "combined+rerank-minilm": (True, True, "combined", MINILM_RERANK),
 }
